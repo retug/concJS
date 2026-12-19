@@ -3,7 +3,7 @@ import { validateAndNormalizeProject } from './projectFile.js';
 // Both local files and bundled verification models must pass through this
 // dialog before they can replace the live project.
 export function createProjectImportRequester({ showImportModal, replaceProject, onImported }) {
-  return function requestImport(raw, displayName = 'Project') {
+  return function requestImport(raw, displayName = 'Project', afterImport) {
     const validation = validateAndNormalizeProject(raw);
     if (!validation.canImport) {
       showImportModal({
@@ -30,6 +30,7 @@ export function createProjectImportRequester({ showImportModal, replaceProject, 
         try {
           replaceProject(project);
           onImported(project, displayName, validation.warnings);
+          afterImport?.();
         } catch (error) {
           console.error('Project import failed:', error);
           showImportModal({

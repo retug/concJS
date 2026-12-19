@@ -25,6 +25,7 @@ import {
   showProjectNotice
 } from './projectPersistence.js';
 import { initializeProjectCache } from './projectCache.js';
+import { initializeRevit } from './revitProject.js';
 import { initializeVerificationProject } from './verificationProject.js';
 import { removeEditablePolygonMeshes } from './analysisScene.js';
 import { disposeResultPlots } from './analysis/plotUpdates.js';
@@ -387,6 +388,7 @@ export function setSceneCameraMode(mode, { fit = true, restorePerspective = true
 }
 
 function prepareForProjectImport() {
+  document.getElementById("sendToRevit").hidden = true;
   if (designWorkspaceSnapshot) {
     returnToDesignWorkspace();
   } else {
@@ -482,18 +484,29 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
   const projectPersistence = initializeProjectPersistence(projectPersistenceContext);
-  const projectCache = initializeProjectCache({
-    ready: sceneReady,
-    serializeProject: () => serializeCurrentProject(getDesignModel()),
-    replaceProject: project => replaceCurrentProject(project, projectPersistenceContext),
-    showNotice: showProjectNotice,
-    showDiagnostics: showProjectDiagnostics
-  });
-  initializeVerificationProject({
-    ready: Promise.all([sceneReady, projectCache.restoration]),
-    requestImport: projectPersistence.requestImport,
-    showDiagnostics: showProjectDiagnostics
-  });
+  // Do not overwrite a public workspace or persist private Revit inputs in the shared cache.
+  if (new URLSearchParams(location.search).has('revit')) {
+    initializeRevit({
+      ready: sceneReady,
+      serialize: () => serializeCurrentProject(getDesignModel()),
+      requestImport: projectPersistence.requestImport,
+      showNotice: showProjectNotice,
+      showDiagnostics: showProjectDiagnostics
+    });
+  } else {
+    const projectCache = initializeProjectCache({
+      ready: sceneReady,
+      serializeProject: () => serializeCurrentProject(getDesignModel()),
+      replaceProject: project => replaceCurrentProject(project, projectPersistenceContext),
+      showNotice: showProjectNotice,
+      showDiagnostics: showProjectDiagnostics
+    });
+    initializeVerificationProject({
+      ready: Promise.all([sceneReady, projectCache.restoration]),
+      requestImport: projectPersistence.requestImport,
+      showDiagnostics: showProjectDiagnostics
+    });
+  }
   document.getElementById("designModeTab")?.addEventListener("click", returnToDesignWorkspace);
   document.querySelectorAll('input[name="sectionResponseMode"]').forEach(input => {
     input.addEventListener("change", event => {

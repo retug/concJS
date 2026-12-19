@@ -188,8 +188,12 @@
         <div id="projectFileActions" aria-label="Project file actions">
           <button id="saveProjectButton" class="workflow-action" type="button">Save</button>
           <button id="importProjectButton" class="workflow-action" type="button">Import</button>
+          <button id="sendToRevit" class="workflow-action" type="button" hidden>Send back to Revit</button>
           <input id="projectFileInput" type="file" accept="application/json,.json" hidden>
         </div>
+        <button class="workflow-action" type="button" aria-haspopup="dialog" aria-controls="revitConnector" onclick="document.getElementById('revitConnector').showModal()">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:-2px;margin-right:3px"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Revit connector
+        </button>
         <span id="workflowModeStatus" aria-live="polite">Editing section</span>
         <button id="resetWorkspaceLayout" class="workflow-action" type="button" title="Restore panel sizes">Reset layout</button>
       </nav>
@@ -257,6 +261,27 @@
           <h3>Results</h3>
       </div>
     </div>
+
+    <dialog id="revitConnector" aria-labelledby="revitConnectorTitle" style="margin:auto;border:0;border-radius:12px;padding:0;max-width:calc(100vw - 2rem);width:29rem">
+      <form method="dialog" class="project-modal-card about-modal-card" style="width:100%;overflow:auto">
+        <header class="about-modal-header">
+          <div>
+            <p class="about-modal-kicker">CONCRETEDESIGNTOOL · V1.1.0</p>
+            <h2 id="revitConnectorTitle">Revit 2027 connector</h2>
+            <p class="project-modal-intro">Send a plan section to concreteJS and place new bars back in Revit as detail items or 3D rebar.</p>
+          </div>
+          <button type="submit" class="project-modal-close" aria-label="Close Revit connector">&times;</button>
+        </header>
+        <section class="about-modal-section" style="min-height:auto">
+          <h3>Windows x64 · Unsigned MSI</h3>
+          <p>Close Revit before installing. Reopen it and choose <strong>Add-Ins → ConcreteDesignTool</strong>. Select walls, columns and bar details together, then click Finish.</p>
+        </section>
+        <footer class="about-modal-footer" style="flex-wrap:wrap">
+          <span>Re-Tug account required</span>
+          <a class="about-modal-link" href="https://re-tug.com/api/revit/download/" target="_blank" rel="noopener">Download MSI <span aria-hidden="true">↓</span></a>
+        </footer>
+      </form>
+    </dialog>
 
     <div id="aboutModal" class="project-modal modal hidden about-modal" role="dialog" aria-modal="true" aria-labelledby="aboutModalTitle" aria-describedby="aboutModalIntro" aria-hidden="true">
       <div class="project-modal-card about-modal-card">

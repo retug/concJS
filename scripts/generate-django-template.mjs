@@ -27,6 +27,10 @@ export function convertIndexToDjangoTemplate(source) {
   html = html.replace(/\s*<!--\s*<script\s+src="\/static\/concgui\/concgui\.bundle\.js"><\/script>\s*-->/, '');
 
   if (!html.startsWith('{% load static %}')) html = `{% load static %}\n${html}`;
+  html = html.replace(
+    'href="https://re-tug.com/api/revit/download/" target="_blank" rel="noopener">Download MSI',
+    'href="/api/revit/download/" target="_blank" rel="noopener">{% if user.is_authenticated %}Download MSI{% else %}Sign in to download MSI{% endif %}'
+  );
   validateDeploymentTemplate(html);
   return `${html.trimEnd()}\n`;
 }
