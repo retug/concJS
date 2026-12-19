@@ -13,6 +13,7 @@ import {
 } from './materialsPlotting.js';
 import { initializeWorkspaceLayout, setWorkspaceMode } from './workspaceLayout.js';
 import './workspace.css';
+import { setupDrawingTools } from './drawingTools.js';
 import './selectionPolish.css';
 import * as SceneFunctions from './threeJSscenefunctions.js';
 import { setupReplicateShortcut, setupMoveShortcut } from './CADfunctions.js';
@@ -56,6 +57,7 @@ window.selectedStrainProfileIndex = 4;
 window.allConcShapes = window.allConcShapes || [];  // ✅ Ensure global list exists
 
 let designWorkspaceSnapshot = null;
+let drawingTools;
 let sceneCameraMode = 'perspective';
 let savedPerspectiveView = null;
 
@@ -388,6 +390,7 @@ export function setSceneCameraMode(mode, { fit = true, restorePerspective = true
 }
 
 function prepareForProjectImport() {
+  drawingTools?.close();
   document.getElementById("sendToRevit").hidden = true;
   if (designWorkspaceSnapshot) {
     returnToDesignWorkspace();
@@ -465,6 +468,10 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener('resize', SceneFunctions.resizeThreeJsScene);
   initializeWorkspaceLayout({
     onResizeMaterialChart: () => stressStrainChart?.resize?.()
+  });
+  drawingTools = setupDrawingTools({
+    canvas: renderer.domElement, scene, controls, getCamera: () => camera,
+    getDesignModel, getSprite, tools: SceneFunctions
   });
   SceneFunctions.setupDragAndAnalyze();
   toggleShapeButtons();
@@ -566,7 +573,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.addEventListener('keyup', function (e) {
-    if (e.key === "Delete") {
+    if (e.key === "Delete" && !drawingTools?.active() && !e.target.matches("input, textarea")) {
         console.log("Delete key pressed, attempting to delete elements...");
         SceneFunctions.deleteSelectedElements();
     }

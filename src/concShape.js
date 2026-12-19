@@ -80,9 +80,6 @@ export class ConcShape extends AnalyzableConcreteSection {
         // Close the shape
         shape.lineTo(firstPoint.x, firstPoint.y);
         
-        // Add holes if provided
-        this.holes.forEach(hole => shape.holes.push(hole));
-        
         return shape;
     }
     //Stores base information about base polygons

@@ -1,0 +1,16 @@
+.draw-row { display: flex; gap: 5px; }
+.draw-row > * { flex: 1; min-width: 0; }
+.draw-tools { margin: 0 4px; font-weight: 650; }
+.draw-tools svg { display: block; margin: 0 auto 4px; width: 28px; height: 18px; stroke: #334c64; fill: white; stroke-width: 1.5; }
+.draw-tools svg circle, .draw-tools svg rect { fill: #ffac8b; }
+.draw-panel { margin: 8px 4px 0; padding: 10px; background: #f6f8fa; border-radius: 6px; border: 1px solid var(--ui-border); }
+.draw-panel label { display: block; }
+.draw-panel label :is(select, input[type=number]) { display: block; margin-top: 3px; }
+.draw-panel .draw-snap { display: flex; align-items: center; gap: 5px; margin-top: 8px; }
+.draw-panel p { font-size: 12px; line-height: 1.45; margin: 6px 0; color: var(--ui-muted); }
+.draw-panel #draw-status { font-weight: 600; }
+.draw-panel .draw-error { color: var(--ui-error); }
+#workspaceInspector #draw-apply { background: var(--ui-accent-soft); border-color: var(--orange); }
+.draw-preview { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; stroke: #195678; stroke-width: 1.75; }
+.draw-preview polygon { fill: #1670aa12; }
+.draw-preview polyline { fill: none; stroke-dasharray: 6 4; }
