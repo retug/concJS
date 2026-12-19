@@ -627,7 +627,8 @@ export function setupMouseInteractions(threeJSDiv) {
         if (oldIndex === -1) return; // Ensure old rebar exists in the selection list
         scene.remove(oldRebar); // Remove the old rebar from the scene
         // ✅ Create new rebar and store reference properly
-        const newRebar = addRebar(newX, newY, barSize, scene, sprite);
+        const newRebar = addRebar(newX, newY, barSize, scene, sprite, { material: oldRebar.materialData });
+        newRebar.revitIndex = oldRebar.revitIndex;
         newRebar.material.color.set(SELECTION_COLOR);
         // ✅ Store the correct rebar object in `allSelectedRebar`
         allSelectedRebar[oldIndex] = newRebar;    

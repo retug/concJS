@@ -123,7 +123,8 @@ export function getACICompressiveStressGuide(material) {
   };
 }
   
-  export const defaultMaterials = [
+export function createDefaultMaterials() {
+  return [
     new StructuralMaterial(
       "fc4ksi",
       "concrete",
@@ -185,3 +186,20 @@ export function getACICompressiveStressGuide(material) {
       [-2, -1, -0.005, -0.00207, 0, 0.00207, 0.005, 1, 2]
     ),
   ];
+
+}
+
+export const defaultMaterials = createDefaultMaterials();
+
+export function serializeMaterial(material, id) {
+  return {
+    id,
+    name: material.name,
+    type: material.type,
+    strengthBasis: material.normal_or_expected,
+    ...(material.type === 'concrete'
+      ? { compressiveStrengthACI: material.compressiveStrengthACI }
+      : {}),
+    stressStrain: material.strainData.map((strain, i) => ({ strain, stress: material.stressData[i] }))
+  };
+}

@@ -1,3 +1,4 @@
+import { createDefaultMaterials, serializeMaterial, StructuralMaterial } from './materials.js';
 import { createProjectDocument } from './projectFile.js';
 import { rebarArea, rebarDia } from './rebarProperties.js';
 
@@ -7,38 +8,40 @@ function contour(points) {
   })) };
 }
 
-// Follow the built-in fc4ksi / fy60ksi curves, with a 29,000 ksi elastic
-// modulus for additional steel grades. All inputs are inches and psi.
 export function revitProject(section) {
-  if (section.version !== 1 || !section.shapes?.length) throw Error('Unsupported Revit section.');
-  const materials = new Map();
-  function material(type, strength) {
-    const concrete = type === 'concrete';
-    const id = (concrete ? 'fc' : 'fy') + (strength / 1000) + 'ksi';
+  if (![1, 2].includes(section.version) || !section.shapes?.length) throw Error('Unsupported Revit section.');
+  const materials = new Map(createDefaultMaterials().map(m => [m.name, serializeMaterial(m, m.name)]));
+  function concrete(strength = 4000) {
+    const id = 'fc' + (strength / 1000) + 'ksi';
     if (!materials.has(id)) {
-      const y = strength === 60000 ? 0.00207 : strength / 29000000;
+      const material = new StructuralMaterial(id, 'concrete', 'normal',
+        [0, -strength, -strength, 0], [-2, -1, -0.002, 0], strength);
+      materials.set(id, serializeMaterial(material, id));
+    }
+    return id;
+  }
+  function steel(strength = 60000) {
+    const id = 'fy' + (strength / 1000) + 'ksi';
+    if (!materials.has(id)) {
+      const y = strength / 29000000;
       const plateau = Math.max(0.005, y);
-      const points = concrete
-        ? [[-2, 0], [-1, -strength], [-0.002, -strength], [0, 0]]
-        : [[-2, -10], [-1, -strength], [-plateau, -strength], [-y, -strength], [0, 0],
-          [y, strength], [plateau, strength], [1, strength], [2, 10]];
+      const points = [[-2, -10], [-1, -strength], [-plateau, -strength], [-y, -strength], [0, 0],
+        [y, strength], [plateau, strength], [1, strength], [2, 10]];
       materials.set(id, {
-        id, name: id, type, strengthBasis: 'normal',
-        ...(concrete ? { compressiveStrengthACI: strength } : {}),
+        id, name: id, type: 'steel', strengthBasis: 'normal',
         stressStrain: points.map(([strain, stress]) => ({ strain, stress }))
       });
     }
     return id;
   }
   const concreteShapes = section.shapes.map(({ exterior, openings, fc }, i) => ({
-    id: 'shape-' + i, materialId: material('concrete', fc), priority: 0,
+    id: 'shape-' + i, materialId: concrete(fc), priority: 0,
     geometry: { exterior: contour(exterior), openings: openings.map(contour) }
   }));
   const reinforcement = section.bars.map(({ x, y, size, fy }, i) => ({
-    id: 'bar-' + i, materialId: material('steel', fy), x, y,
+    id: 'bar-' + i, materialId: steel(fy), x, y,
     size: { designation: '#' + size, barNumber: size, diameter: rebarDia[size], area: rebarArea[size] }
   }));
-  material('steel', 60000);
   return createProjectDocument({
     metadata: { name: 'Revit section', notes: 'Plan coordinates in inches relative to the exported section.' },
     materials: [...materials.values()], concreteShapes, reinforcement,
@@ -55,27 +58,39 @@ function containsCenter({ geometry }, { x, y }) {
   return inside(geometry.exterior) && !geometry.openings.some(inside);
 }
 
-export function newBars(original, edited) {
-  if (JSON.stringify(original.concreteShapes) !== JSON.stringify(edited.concreteShapes)) {
+// The scene order changes on table edits. Track the original detail by its
+// transfer-local index, never by nearest point or a serialized project ID.
+export function returnedBars(original, edited, indices, version) {
+  const outlines = project => project.concreteShapes.map(shape => shape.geometry);
+  if (JSON.stringify(outlines(original)) !== JSON.stringify(outlines(edited))) {
     throw Error('Concrete outlines changed. Restore them or start a new transfer from Revit.');
   }
-  const remaining = [...edited.reinforcement];
-  for (const bar of original.reinforcement) {
-    const i = remaining.findIndex(b => b.size.barNumber === bar.size.barNumber &&
-      Math.hypot(b.x - bar.x, b.y - bar.y) < 0.001);
-    if (i < 0) throw Error('Restore moved, removed or resized original bars before sending additions.');
-    remaining.splice(i, 1);
-  }
-  if (!remaining.length) throw Error('Add at least one new bar to this section first.');
-  for (const bar of remaining) {
-    if (!original.concreteShapes.some(shape => containsCenter(shape, bar))) {
-      throw Error('Move the bar at (' + bar.x + ', ' + bar.y + ') inside the original concrete.');
+  const seen = new Set();
+  const changes = [];
+  edited.reinforcement.forEach(({ x, y, size }, i) => {
+    const sourceIndex = indices[i];
+    const bar = { x, y, size: size.barNumber };
+    if (sourceIndex !== undefined) {
+      const before = original.reinforcement[sourceIndex];
+      if (!before || seen.has(sourceIndex)) throw Error('Ambiguous bar identity. Resend the section from Revit.');
+      seen.add(sourceIndex);
+      if (before.size.barNumber === bar.size && Math.hypot(x - before.x, y - before.y) < 0.001) return;
+      if (version !== 2) throw Error('Install connector 1.2 or later and resend the section to update existing details. This connection accepts new bars only.');
+      bar.sourceIndex = sourceIndex;
     }
+    if (!original.concreteShapes.some(shape => containsCenter(shape, bar))) {
+      throw Error('Move the bar at (' + x + ', ' + y + ') inside the original concrete.');
+    }
+    changes.push(bar);
+  });
+  if (seen.size !== original.reinforcement.length) {
+    throw Error('Deleting imported bars is unsupported. Restore the original details or resend from Revit.');
   }
-  return remaining.map(({ x, y, size }) => ({ x, y, size: size.barNumber }));
+  if (!changes.length) throw Error('Add, move or resize a bar first.');
+  return changes;
 }
 
-export async function initializeRevit({ ready, requestImport, serialize, showNotice, showDiagnostics }) {
+export async function initializeRevit({ ready, requestImport, getDesignModel, serialize, showNotice, showDiagnostics }) {
   const id = new URLSearchParams(location.search).get('revit');
   const button = document.getElementById('sendToRevit');
   const report = error => showDiagnostics({
@@ -91,7 +106,13 @@ export async function initializeRevit({ ready, requestImport, serialize, showNot
     const project = revitProject(section);
     requestImport(project, 'Revit section', () => {
       const baseline = serialize();
-      document.getElementById('rebar_mat').value = project.materials.find(m => m.type === 'steel').name;
+      getDesignModel().reinforcement.forEach((mesh, i) => { mesh.revitIndex = i; });
+      document.getElementById('rebar_mat').value = 'fy60ksi';
+      const firstConcrete = project.concreteShapes[0].materialId;
+      document.getElementById('concrete_mat').value = firstConcrete;
+      const dropdown = document.getElementById('materialDropdown');
+      dropdown.value = firstConcrete;
+      dropdown.dispatchEvent(new Event('change'));
       if (sent) {
         showNotice('Bars already sent. Choose Receive bars in Revit.');
         return;
@@ -100,10 +121,12 @@ export async function initializeRevit({ ready, requestImport, serialize, showNot
       button.onclick = async () => {
         button.disabled = true;
         try {
-          const bars = newBars(baseline, serialize());
-          if (!window.confirm('Send ' + bars.length + (bars.length === 1 ? ' new bar' : ' new bars') + ' to Revit? Only centers and sizes are sent. ' +
-            'Material and geometry edits stay here. Review the Revit types before placement. ' +
-            'Only one batch can be sent per transfer.')) return;
+          const indices = getDesignModel().reinforcement.map(mesh => mesh.revitIndex);
+          const bars = returnedBars(baseline, serialize(), indices, section.version);
+          const updates = bars.filter(b => b.sourceIndex !== undefined).length;
+          if (!window.confirm('Send changes to Revit? New bars: ' + (bars.length - updates) +
+            '. Updated details: ' + updates + '. Only centers and sizes are sent. ' +
+            'Choose Receive bars in the original plan to review. Only one batch can be sent per transfer.')) return;
           const result = await fetch(url, {
             method: 'POST', credentials: 'same-origin', redirect: 'error',
             headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },

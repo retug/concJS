@@ -1,7 +1,7 @@
 import { createPath } from './projectGeometry.js';
 import * as THREE from 'three';
 import { ConcShape } from './concShape.js';
-import { StructuralMaterial, defaultMaterials } from './materials.js';
+import { StructuralMaterial, defaultMaterials, serializeMaterial } from './materials.js';
 import { addRebar, resetProjectSelections } from './threeJSscenefunctions.js';
 import { getRebarArea, getRebarDiameter, rebarDia } from './rebarProperties.js';
 import { createProjectDocument } from './projectFile.js';
@@ -112,19 +112,7 @@ export function initializeProjectPersistence({
 
 export function serializeCurrentProject({ concreteShapes, reinforcement }) {
   const materialIds = new Map(defaultMaterials.map((material, index) => [material, `material-${index + 1}`]));
-  const materials = defaultMaterials.map((material, index) => ({
-    id: `material-${index + 1}`,
-    name: material.name,
-    type: material.type,
-    strengthBasis: material.normal_or_expected,
-    ...(material.type === 'concrete'
-      ? { compressiveStrengthACI: material.compressiveStrengthACI }
-      : {}),
-    stressStrain: material.strainData.map((strain, pointIndex) => ({
-      strain,
-      stress: material.stressData[pointIndex]
-    }))
-  }));
+  const materials = defaultMaterials.map(material => serializeMaterial(material, materialIds.get(material)));
 
   const shapes = concreteShapes.map((shape, index) => ({
     id: `shape-${index + 1}`,

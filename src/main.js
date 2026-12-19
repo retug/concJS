@@ -488,6 +488,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (new URLSearchParams(location.search).has('revit')) {
     initializeRevit({
       ready: sceneReady,
+      getDesignModel,
       serialize: () => serializeCurrentProject(getDesignModel()),
       requestImport: projectPersistence.requestImport,
       showNotice: showProjectNotice,
