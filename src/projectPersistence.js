@@ -1,3 +1,4 @@
+import { saveArrays, restoreArrays } from './rebarArrays.js';
 import { createPath } from './projectGeometry.js';
 import * as THREE from 'three';
 import { ConcShape } from './concShape.js';
@@ -157,6 +158,7 @@ export function serializeCurrentProject({ concreteShapes, reinforcement }) {
     materials,
     concreteShapes: shapes,
     reinforcement: rebars,
+    rebarArrays: saveArrays(reinforcement, rebars),
     analysisConfiguration
   });
 }
@@ -221,6 +223,7 @@ function stageProject(project, scene, sprite) {
       if (!rebar) throw new Error(`Could not construct reinforcement ${bar.id}.`);
       return rebar;
     });
+    restoreArrays(project.rebarArrays, project.reinforcement, reinforcement);
     return { materials, concreteShapes, reinforcement };
   } finally {
     window.allConcShapes = previousShapeRegistry;

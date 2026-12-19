@@ -161,8 +161,6 @@ body[data-workspace-mode="analysis"] .section-response-control > small:last-chil
 .material-chart-heading strong { display: block; font-size: 12px; font-weight: 650; }
 .material-chart-heading span { display: block; font-size: 11px; color: var(--ui-muted); margin-top: 2px; }
 .material-chart-heading button { font-size: 17px; min-width: 27px; padding: 0 5px; }
-#materialChartBody { position: relative; height: 155px; margin: 0 7px 7px; }
-#materialChartBody > canvas { width: 100% !important; height: 100% !important; }
 
 .workspace-divider { border: 0; padding: 0; background: transparent; display: flex; align-items: center; justify-content: center; flex-shrink: 0; touch-action: none; }
 .workspace-divider::after { content: ''; border-radius: 3px; background: #c4cdd5; }
@@ -185,12 +183,11 @@ body[data-inspector-collapsed="true"] #workspaceInspector, body[data-inspector-c
   .workflow-tab, .workflow-action { font-size: 11px; padding: 6px; }
   #projectFileActions { margin-left: 0; }
   #materialChartInset { width: 225px; right: 7px; bottom: 7px; }
-  #materialChartBody { height: 130px; }
   .section-response-control { width: 12rem; }
   #userInputProps { max-width: 165px; }
   #concGui { min-height: 240px; }
 }
-@media (max-height: 680px) { #materialChartBody { height: 115px; } }
+
 @media (max-height: 800px) {
   #results .analysis-plots-grid { grid-template-columns: 1fr; }
   #results .analysis-plot-card { height: max(380px, calc(var(--results-height, 500px) - 18px)); }

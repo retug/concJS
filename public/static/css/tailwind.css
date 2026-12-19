@@ -2333,8 +2333,6 @@ body[data-workspace-mode="analysis"] .section-response-control > small:last-chil
 .material-chart-heading strong { display: block; font-size: 12px; font-weight: 650; }
 .material-chart-heading span { display: block; font-size: 11px; color: var(--ui-muted); margin-top: 2px; }
 .material-chart-heading button { font-size: 17px; min-width: 27px; padding: 0 5px; }
-#materialChartBody { position: relative; height: 155px; margin: 0 7px 7px; }
-#materialChartBody > canvas { width: 100% !important; height: 100% !important; }
 
 .workspace-divider { border: 0; padding: 0; background: transparent; display: flex; align-items: center; justify-content: center; flex-shrink: 0; touch-action: none; }
 .workspace-divider::after { content: ''; border-radius: 3px; background: #c4cdd5; }
@@ -2357,12 +2355,11 @@ body[data-inspector-collapsed="true"] #workspaceInspector, body[data-inspector-c
   .workflow-tab, .workflow-action { font-size: 11px; padding: 6px; }
   #projectFileActions { margin-left: 0; }
   #materialChartInset { width: 225px; right: 7px; bottom: 7px; }
-  #materialChartBody { height: 130px; }
   .section-response-control { width: 12rem; }
   #userInputProps { max-width: 165px; }
   #concGui { min-height: 240px; }
 }
-@media (max-height: 680px) { #materialChartBody { height: 115px; } }
+
 @media (max-height: 800px) {
   #results .analysis-plots-grid { grid-template-columns: 1fr; }
   #results .analysis-plot-card { height: max(380px, calc(var(--results-height, 500px) - 18px)); }
@@ -2384,6 +2381,45 @@ body[data-inspector-collapsed="true"] #workspaceInspector, body[data-inspector-c
 .draw-preview { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; stroke: #195678; stroke-width: 1.75; }
 .draw-preview polygon { fill: #1670aa12; }
 .draw-preview polyline { fill: none; stroke-dasharray: 6 4; }
+
+#userResults:has([data-tool][aria-pressed="true"]) #arrayEditors,
+#arrayEditors:empty, .array-editor p:empty { display: none; }
+#arrayEditors .array-editor { margin: 8px 0; border-left: 3px solid var(--orange); }
+.array-editor header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 13px; }
+.array-editor header span { font-size: 11px; color: var(--ui-muted); }
+.array-editor .draw-row { margin-top: 6px; }
+#workspaceInspector .array-editor button[data-apply] { background: #253d51; border-color: #253d51; color: white; font-weight: 600; }
+#workspaceInspector .array-editor button[data-apply]:enabled:hover { background: #116b83; }
+#userSelection div:has(> #rebarInfo):has(#rebarData:empty) { display: none; }
+#concGui { container-type: inline-size; }
+body[data-workspace-mode="analysis"] #materialChartInset {
+  right: auto; left: 10px; max-height: calc(100% - 20px); overflow-y: auto;
+}
+@container (max-width: 680px) {
+  body[data-workspace-mode="analysis"] #materialChartInset { max-height: max(55px, calc(100% - 130px)); }
+}
+#materialChartInset { width: clamp(280px, 31%, 338px); box-shadow: 0 5px 18px #20344617; border-radius: 10px; }
+.material-chart-heading { padding: 10px 12px; }
+.material-chart-heading div { min-width: 0; flex: 1; }
+.material-chart-heading strong { font-size: 13px; }
+.material-chart-heading span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #116b83; font-weight: 600; }
+#chartRange { font: 600 11px system-ui,sans-serif; padding: 4px 7px; color: #116b83; background: #edf7f8; border-color: #d2e6eb; }
+#materialChartInset:has(#materialChartBody[hidden]) #chartRange { display: none; }
+#materialChartBody { height: auto; margin: 0; border-top: 1px solid #e4eaf0; }
+.response-canvas { position: relative; height: clamp(140px, 21vh, 192px); margin: 5px 8px; }
+.response-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; background: #f6f9fb; border-radius: 0 0 9px 9px; padding: 8px 12px; font-size: 11px; color: #43586b; font-variant-numeric: tabular-nums; }
+.response-meta span::before { content: ''; display: inline-block; vertical-align: middle; width: 15px; margin: 0 5px 2px 0; border-top: 2px solid #116b83; }
+#chartGuide::before { border-top: 2px dashed #cd572d; }
+#chartSelected { width: 100%; font-weight: 600; }
+#chartSelected::before { width: 7px; height: 7px; background: #ed713e; border: none; border-radius: 50%; }
+#aboutModal .about-modal-version { margin-right: 2rem; }
+#aboutModal .about-revit { min-height: 0; border-right: 0; background: #fff8f4; padding-top: 14px; padding-bottom: 14px; }
+#aboutModal .about-revit .about-modal-link { margin-top: 7px; }
+@media (max-width: 700px), (max-height: 650px) {
+  #materialChartInset { width: 255px; }
+  .response-canvas { height: 125px; }
+  .response-meta { padding: 5px 8px; font-size: 10px; gap: 3px 7px; }
+}
 
 /* Selection is orange; response fields retain their red/blue engineering scale. */
 ::-moz-selection {

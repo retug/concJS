@@ -1,3 +1,4 @@
+import { normalizeArrays } from './rebarArrays.js';
 import { copyDemandCases, copyDcrMethod, normalizeDemandCases, normalizeDcrMethod } from './projectDemandInputs.js';
 
 export const PROJECT_FORMAT = "concretejs-project";
@@ -8,6 +9,7 @@ export function createProjectDocument({
   materials,
   concreteShapes,
   reinforcement,
+  rebarArrays = [],
   analysisConfiguration,
   createdAt = new Date().toISOString()
 }) {
@@ -29,6 +31,7 @@ export function createProjectDocument({
     materials,
     concreteShapes,
     reinforcement,
+    ...(rebarArrays.length ? { rebarArrays } : {}),
     analysisConfiguration: {
       edgeSpacing: analysisConfiguration.edgeSpacing,
       interiorSpacing: analysisConfiguration.interiorSpacing,
@@ -84,6 +87,7 @@ export function validateAndNormalizeProject(raw) {
     warnings,
     isFutureVersion
   );
+  const rebarArrays = normalizeArrays(raw.rebarArrays, reinforcement, errors);
   const analysisConfiguration = normalizeAnalysisConfiguration(raw.analysisConfiguration, errors, warnings);
   if (analysisConfiguration.demandCases.length > 0) {
     if (raw.units?.force !== 'kip') errors.push('units.force must be "kip" for demand inputs. Unit conversion is not supported yet.');
@@ -104,6 +108,7 @@ export function validateAndNormalizeProject(raw) {
     materials,
     concreteShapes,
     reinforcement,
+    ...(rebarArrays.length ? { rebarArrays } : {}),
     analysisConfiguration
   };
 

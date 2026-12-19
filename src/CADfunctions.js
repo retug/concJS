@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { scene } from './main.js'; 
-import { rebarDia, addPoint, addRebarToScene, getAllSelectedRebar, getAllSelectedPnts, getAllSelectedConcShape } from '././threeJSscenefunctions.js'; 
+import { offsetArray } from './rebarArrays.js';
+import { addPoint, addRebar, getAllSelectedRebar, getAllSelectedPnts, getAllSelectedConcShape } from './threeJSscenefunctions.js';
 import { ConcShape } from './concShape.js'; 
 
 
@@ -11,7 +12,7 @@ export function setupReplicateShortcut(sprite) {
     function replicateAction() {
         const Xreplicate = parseFloat(prompt("What value of X"));
         const Yreplicate = parseFloat(prompt("What value of Y"));
-        alert("X value = " + Xreplicate + " Y value = " + Yreplicate);
+        if (![Xreplicate, Yreplicate].every(Number.isFinite)) return;
 
         const allSelectedPnts = getAllSelectedPnts();
         const allSelectedRebar = getAllSelectedRebar();
@@ -28,19 +29,17 @@ export function setupReplicateShortcut(sprite) {
             addPoint();
         }
 
-        for (const pnt of allSelectedRebar) {
-            const xcurrent = pnt.geometry.attributes.position.array[0];
-            const ycurrent = pnt.geometry.attributes.position.array[1];
-            const barSize = pnt.rebarSize;
-
-            const newX = xcurrent + Xreplicate;
-            const newY = ycurrent + Yreplicate;
-
-            document.getElementById("X_Vals").value = newX;
-            document.getElementById("Y_Vals").value = newY;
-            document.getElementById("rebar_Vals").value = barSize;
-
-            addRebarToScene(sprite);
+        const copies = new Map();
+        for (const bar of allSelectedRebar) {
+            const [x, y] = bar.geometry.attributes.position.array;
+            const copy = addRebar(x + Xreplicate, y + Yreplicate, bar.rebarSize, scene, sprite, {
+                material: bar.materialData, diameter: bar.rebarDiameter, area: bar.rebarArea
+            });
+            const spec = bar.arraySpec;
+            if (spec && copy) {
+                if (!copies.has(spec)) copies.set(spec, offsetArray(spec, Xreplicate, Yreplicate));
+                copy.arraySpec = copies.get(spec);
+            }
         }
 
         for (const selectedConc of allSelectedConc) {
@@ -85,11 +84,9 @@ export function setupMoveShortcut() {
     let mPressed = false;
 
     function moveAction() {
-        debugger;
-        
         const Xmove = parseFloat(prompt("Enter X movement"));
         const Ymove = parseFloat(prompt("Enter Y movement"));
-        alert(`Moving selected objects by X = ${Xmove}, Y = ${Ymove}`);
+        if (![Xmove, Ymove].every(Number.isFinite)) return;
 
         const selectedPnts = getAllSelectedPnts();
         for (const pnt of selectedPnts) {
@@ -102,6 +99,9 @@ export function setupMoveShortcut() {
         }
 
         const selectedRebar = getAllSelectedRebar();
+        for (const spec of new Set(selectedRebar.map(bar => bar.arraySpec).filter(Boolean))) {
+            Object.assign(spec, offsetArray(spec, Xmove, Ymove));
+        }
         for (const rebar of selectedRebar) {
             const pos = rebar.geometry.attributes.position;
             pos.array[0] += Xmove;

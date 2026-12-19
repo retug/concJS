@@ -1,7 +1,6 @@
 import {
   DEFAULT_PLATED_CORE_STEEL_NAME,
-  defaultMaterials,
-  getACICompressiveStressGuide
+  defaultMaterials
 } from "./materials.js";
 import Chart from 'chart.js/auto';
 import { resolveSectionResultPoint } from './analysis/resultSelection.js';
@@ -13,9 +12,7 @@ import {
   updateMaterialCopyAction
 } from './materialEditor.js';
 
-const STRESS_CURVE_DATASET_ID = 'stress-curve';
-const ACI_GUIDE_DATASET_ID = 'aci-compression-guide';
-const SELECTED_POINT_DATASET_ID = 'selected-point';
+import { renderResponse, responseOptions } from './responsePlot.js';
 
 export function populateMaterialDropdown() {
   const materialDropdown = document.getElementById("materialDropdown");
@@ -39,7 +36,11 @@ export function populateMaterialDropdown() {
     materialDropdown.value = material.name;
     updateChartAndTable({ target: materialDropdown });
   });
-  updateMaterialCopyAction();
+  const current = defaultMaterials.find(m => m.name === materialDropdown.value) ?? defaultMaterials[0];
+  if (current) {
+    materialDropdown.value = current.name;
+    updateChartAndTable({ target: materialDropdown });
+  } else updateMaterialCopyAction();
 }
 
 export function populateRebarDropdown() {
@@ -91,70 +92,23 @@ export function populateRebarDropdown() {
   }
 }
 
-function createStressCurveDataset(material) {
-  return {
-    id: STRESS_CURVE_DATASET_ID,
-    label: "Stress vs. Strain",
-    data: material?.stressData ?? [],
-    borderWidth: 2,
-    borderColor: "#1d4ed8"
-  };
-}
-
-function createACIGuideDataset(material) {
-  const guide = getACICompressiveStressGuide(material);
-  if (!guide) return null;
-
-  return {
-    id: ACI_GUIDE_DATASET_ID,
-    label: "0.85 f′c limit",
-    data: guide.points,
-    borderWidth: 2,
-    borderColor: "#64748b",
-    borderDash: [7, 5],
-    pointRadius: 0,
-    pointHoverRadius: 0,
-    fill: false,
-    tension: 0
-  };
+export const stressStrainChart = new Chart(document.getElementById('stressStrainChart'), {
+  type: 'line', data: { datasets: [] }, options: responseOptions
+});
+let chartMaterial, selectedPoint, fullRange = false;
+function redraw() {
+  if (chartMaterial) renderResponse(stressStrainChart, chartMaterial, selectedPoint, fullRange);
 }
 
 function setChartMaterial(material) {
-  const chartMaterialLabel = document.getElementById("chartMaterialLabel");
-  if (chartMaterialLabel) {
-    chartMaterialLabel.textContent = material?.name ?? "Select a material or element";
-  }
-  stressStrainChart.data.labels = material?.strainData ?? [];
-  const guideDataset = createACIGuideDataset(material);
-  stressStrainChart.data.datasets = [
-    createStressCurveDataset(material),
-    ...(guideDataset ? [guideDataset] : [])
-  ];
+  chartMaterial = material;
+  selectedPoint = null;
+  redraw();
 }
 
-function removeSelectedPoint() {
-  stressStrainChart.data.datasets = stressStrainChart.data.datasets.filter(
-    dataset => dataset.id !== SELECTED_POINT_DATASET_ID
-  );
-}
-
-const ctx = document.getElementById("stressStrainChart").getContext("2d");
-export let stressStrainChart = new Chart(ctx, {
-  type: "line",
-  data: {
-    labels: [],
-    datasets: [createStressCurveDataset(null)]
-  },
-  options: {
-    responsive: true,
-    scales: {
-      x: {
-        title: { display: true, text: "Strain" },
-        type: 'linear'
-      },
-      y: { title: { display: true, text: "Stress (psi)" } }
-    }
-  }
+document.getElementById('chartRange').addEventListener('click', () => {
+  fullRange = !fullRange;
+  redraw();
 });
 
 export function updateChartAndTable(event) {
@@ -170,7 +124,6 @@ export function updateChartAndTable(event) {
   if (!selectedMaterial) return;
 
   setChartMaterial(selectedMaterial);
-  stressStrainChart.update();
 
   const tableBody = document.getElementById("stressStrainTable").querySelector("tbody");
   tableBody.innerHTML = "";
@@ -202,53 +155,14 @@ export function saveUserDefinedMaterial() {
 }
 
 export function updateStressStrainChart(materialData) {
-  if (!materialData) {
-    console.warn("No material data found for this object.");
-    return;
-  }
-
-  setChartMaterial(materialData);
-  stressStrainChart.update();
+  if (materialData) setChartMaterial(materialData);
 }
 
 export function plotSelectedPoint(clickedObject) {
-  if (!clickedObject) {
-    removeSelectedPoint();
-    stressStrainChart.update();
-    return;
-  }
-
-  const resolvedPoint = resolveSectionResultPoint(
-    clickedObject,
-    window.activeAnalysisSection
-  );
-  if (!resolvedPoint) {
-    console.warn('No active section response was available for the selected result object.');
-    removeSelectedPoint();
-    stressStrainChart.update();
-    return;
-  }
-
-  const selectedColor = '#ff8c69';
-  if (clickedObject.userData?.concShape) {
-    updateMaterialDropdown(clickedObject);
-  } else if (clickedObject.materialData) {
-    updateMaterialDropdown(clickedObject);
-  }
-
-  removeSelectedPoint();
-  stressStrainChart.data.datasets.push({
-    id: SELECTED_POINT_DATASET_ID,
-    label: "Selected Point",
-    data: [{ x: resolvedPoint.strain, y: resolvedPoint.stress }],
-    backgroundColor: selectedColor,
-    borderColor: selectedColor,
-    pointRadius: 6,
-    pointHoverRadius: 7,
-    showLine: false
-  });
-
-  stressStrainChart.update();
+  const point = clickedObject && resolveSectionResultPoint(clickedObject, window.activeAnalysisSection);
+  if (point) updateMaterialDropdown(clickedObject);
+  selectedPoint = point ? { x: point.strain, y: point.stress } : null;
+  redraw();
 }
 
 function updateMaterialDropdown(clickedObject) {

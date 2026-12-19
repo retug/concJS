@@ -5,6 +5,7 @@ import { toggleMaterialsAndShapesDiv, toggleShapeButtons, getActiveShape, create
 import {
   populateMaterialDropdown,
   updateChartAndTable,
+  plotSelectedPoint,
   addUserDefinedRow,
   saveUserDefinedMaterial,
   populateRebarDropdown,
@@ -245,6 +246,7 @@ function returnToDesignWorkspace() {
 
   window.activeAnalysisSection?.resetAnalysisResults?.();
   window.activeAnalysisSection = null;
+  plotSelectedPoint(null);
   window.allConcShapes = snapshot.allConcShapes;
   window.selectedAngle = 0;
   window.selectedStrainProfileIndex = 4;
@@ -471,7 +473,8 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   drawingTools = setupDrawingTools({
     canvas: renderer.domElement, scene, controls, getCamera: () => camera,
-    getDesignModel, getSprite, tools: SceneFunctions
+    getDesignModel, getSprite, tools: SceneFunctions,
+    selectBars: bars => mouseInteractionHandlers.selectBars(bars)
   });
   SceneFunctions.setupDragAndAnalyze();
   toggleShapeButtons();

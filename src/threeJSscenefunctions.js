@@ -1,5 +1,7 @@
 import { camera, renderer, scene, getSprite } from "./main.js"; 
 import * as THREE from 'three';
+import { arraySelection } from './rebarArrays.js';
+import { showArrayEditors } from './arrayInspector.js';
 import { rebarArea, rebarDia } from './rebarProperties.js';
 export { rebarArea, rebarDia } from './rebarProperties.js';
 import { SelectionBox } from 'three/examples/jsm/interactive/SelectionBox.js';
@@ -176,6 +178,7 @@ export function addRebar(x, y, barSize, scene, sprite, options = {}) {
 }
 
 export function resetProjectSelections() {
+    document.getElementById('arrayEditors')?.replaceChildren();
     allSelectedPnts = [];
     allSelectedRebar = [];
     allSelectedConc = [];
@@ -298,9 +301,10 @@ export function setupMouseInteractions(threeJSDiv) {
             const distance = pointerStart
                 ? Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y)
                 : 0;
-            const allSelected = distance <= 4
+            const hits = distance <= 4
                 ? getClickSelection()
                 : getWindowSelection(selectionBox.startPoint, selectionBox.endPoint);
+            const allSelected = arraySelection(hits, scene.children);
             applySelectionColors(allSelected);
             processSelection(allSelected);
         }
@@ -358,19 +362,30 @@ export function setupMouseInteractions(threeJSDiv) {
                 if (!allSelectedPnts.includes(obj)) allSelectedPnts.push(obj);
             } else if (obj.isRebar === true && obj.isPoints === true) {
                 if (!allSelectedRebar.includes(obj)) allSelectedRebar.push(obj);
-                console.log(allSelectedRebar)
             } else if (obj.isMesh === true && obj.userData.concShape) {
                 if (!allSelectedConc.includes(obj.userData.concShape)) allSelectedConc.push(obj.userData.concShape);
             }
         }
         updateTables();
+        const hit = selectedObjects[0];
+        const material = hit?.materialData ?? hit?.userData?.concShape?.material;
+        if (material) updateStressStrainChart(material);
+        if (hit?.isRebar) showSelectionView(document.getElementById('Rebar'));
+        if (hit?.arraySpec) document.querySelector('#arrayEditors form')?.scrollIntoView({ block: 'nearest' });
+    }
+
+    function selectBars(bars) {
+        resetSelections();
+        applySelectionColors(bars);
+        processSelection(bars);
     }
 
     function getClickSelection() {
         raycaster.setFromCamera(mouse, camera);
         const intersections = raycaster.intersectObjects(scene.children, true)
             .filter(hit => isSelectable(hit.object));
-        const pointHit = intersections.find(hit => hit.object.isPoints === true);
+        const pointHit = intersections.filter(hit => hit.object.isPoints === true)
+            .sort((a, b) => a.distanceToRay - b.distanceToRay)[0];
         if (pointHit) return [pointHit.object];
 
         const polygonHits = intersections
@@ -480,7 +495,35 @@ export function setupMouseInteractions(threeJSDiv) {
 
         const rebarTable = document.getElementById("rebarData");
         rebarTable.innerHTML = "";
-        allSelectedRebar.forEach(rebar => {
+        showArrayEditors(allSelectedRebar, {
+            scene,
+            replace(members, { next, points, size, material }) {
+                const sprite = getSprite();
+                if (!sprite) throw new Error('Wait for the bar texture to load.');
+                const replacements = points.map(({ x, y }) =>
+                    addRebar(x, y, size, scene, sprite, { material, addToScene: false }));
+                if (replacements.some(bar => !bar)) throw new Error('Could not create these bars.');
+                const previous = new Set(members);
+                allSelectedRebar = allSelectedRebar.filter(bar => !previous.has(bar));
+                for (const bar of members) {
+                    scene.remove(bar);
+                    bar.geometry.dispose();
+                    bar.material.dispose();
+                }
+                for (const bar of replacements) {
+                    bar.arraySpec = next;
+                    scene.add(bar);
+                }
+                applySelectionColors(replacements);
+                processSelection(replacements);
+            },
+            ungroup(members) {
+                for (const bar of members) delete bar.arraySpec;
+                updateTables();
+                showSelectionView(document.getElementById('Rebar'));
+            }
+        });
+        allSelectedRebar.filter(bar => !bar.arraySpec).forEach(rebar => {
             let row = document.createElement("tr");
     
             let Xinput = createInputField(
@@ -499,6 +542,7 @@ export function setupMouseInteractions(threeJSDiv) {
 
             let materialDropdown = createMaterialDropdown(rebar.materialData.name, newMaterial => {
                 rebar.materialData = defaultMaterials.find(mat => mat.name === newMaterial) || rebar.materialData;
+                updateStressStrainChart(rebar.materialData);
                 updateTables(); // ✅ Update the table when material changes
             });
     
@@ -521,6 +565,7 @@ export function setupMouseInteractions(threeJSDiv) {
                 concShape.material = defaultMaterials.find(mat => mat.name === newMaterial) || concShape.material;
                 if (wasDefaultPriority) concShape.priority = defaultPriorityForMaterial(concShape.material);
                 concShape.mesh.userData.material = concShape.material;
+                updateStressStrainChart(concShape.material);
                 concShape.mesh.userData.priority = concShape.priority;
                 concShape.mesh.material.color.set(SELECTION_COLOR);
                 updateTables();
@@ -674,7 +719,7 @@ export function setupMouseInteractions(threeJSDiv) {
         helper.dispose?.();
     };
 
-    return { onPointerDown, onPointerMove, onPointerUp, dispose };
+    return { onPointerDown, onPointerMove, onPointerUp, selectBars, dispose };
 }
 
 
@@ -795,6 +840,7 @@ export function getAllSelectedRebar() {
 
 // ✅ Move delete function to global scope
 export function deleteSelectedElements() {
+    document.getElementById('arrayEditors')?.replaceChildren();
     console.log("deleteSelectedElements() function triggered");
 
     // ✅ Delete selected points
@@ -821,7 +867,7 @@ export function deleteSelectedElements() {
         }
     }
     allSelectedConc = []; // ✅ Clear selection array
-    document.getElementById("concData").innerHTML = "";
+    resetProjectSelections();
 }
 
 export function teardownRaycastingForResults() {

@@ -34,7 +34,7 @@ const markup = `
     <div class="draw-row"><button type="button" id="draw-close">Cancel</button><button type="button" id="draw-apply">Apply polygon</button></div>
   </div>`;
 
-export function setupDrawingTools({ canvas, scene, controls, getCamera, getDesignModel, getSprite, tools }) {
+export function setupDrawingTools({ canvas, scene, controls, getCamera, getDesignModel, getSprite, tools, selectBars }) {
   const root = document.getElementById('userBtns');
   root.insertAdjacentHTML('beforeend', markup);
   const el = id => document.getElementById(id);
@@ -137,6 +137,11 @@ export function setupDrawingTools({ canvas, scene, controls, getCamera, getDesig
 
   function place() {
     try {
+      const spec = {
+        mode: mode === 'line' ? 'line' : el('array-kind').value, start, end,
+        spacing: el('pitch-x').valueAsNumber,
+        ...(mode === 'line' ? {} : { vertical: el('pitch-y').valueAsNumber })
+      };
       const all = points();
       const fresh = skipExisting(all, getDesignModel().reinforcement);
       if (!getSprite()) throw new Error('Wait for the bar texture to load.');
@@ -144,8 +149,15 @@ export function setupDrawingTools({ canvas, scene, controls, getCamera, getDesig
       el('rebar_mat').value = el('array-material').value;
       const batch = fresh.map(p => tools.addRebar(p.x, p.y, size, scene, getSprite(), { addToScene: false }));
       if (batch.some(bar => !bar)) throw new Error('Choose a valid bar size and material.');
-      for (const bar of batch) scene.add(bar);
-      message('Placed ' + batch.length + ' bars. ' + (all.length - batch.length) + ' existing centers skipped.');
+      if (!batch.length) throw new Error('All centers are occupied. Choose a different location.');
+      for (const bar of batch) {
+        bar.arraySpec = spec;
+        scene.add(bar);
+      }
+      close();
+      selectBars(batch);
+      const skipped = all.length - batch.length;
+      if (skipped) el('arrayEditors').querySelector('[role="status"]').textContent = skipped + ' occupied centers skipped.';
     } catch (error) {
       message(error.message, true);
     }

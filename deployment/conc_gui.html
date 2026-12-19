@@ -252,10 +252,14 @@
           <canvas id="sectionCanvas" aria-label="Concrete section drawing and response view"></canvas>
           <section id="materialChartInset" aria-label="Material stress strain plot">
             <header class="material-chart-heading">
-              <div><strong>Stress–strain</strong><span id="chartMaterialLabel">Select a material or element</span></div>
+              <div><strong>Stress&ndash;strain</strong><span id="chartMaterialLabel"></span></div>
+              <button id="chartRange" type="button" hidden>Full range</button>
               <button id="toggleMaterialChart" type="button" aria-expanded="true" aria-controls="materialChartBody" aria-label="Collapse stress strain plot">&#x2212;</button>
             </header>
-            <div id="materialChartBody"><canvas id="stressStrainChart"></canvas></div>
+            <div id="materialChartBody">
+              <div class="response-canvas"><canvas id="stressStrainChart" role="img"></canvas></div>
+              <div class="response-meta"><span>Material</span><span id="chartGuide" hidden></span><span id="chartSelected" hidden></span></div>
+            </div>
           </section>
           
       </div>
@@ -311,8 +315,7 @@
 
           <section class="about-modal-section">
             <p class="about-modal-section-label"><span>02</span> How to use</p>
-            <p>Add prebuilt shapes to the screen or create custom geometry with points and selection tools.</p>
-            <a href="https://www.youtube.com/watch?v=your_future_video_link" target="_blank" rel="noopener noreferrer" class="about-modal-link">Watch tutorial on YouTube <span aria-hidden="true">↗</span></a>
+            <p>Start with a prebuilt shape or draw a polygon. Drag a line or rectangle to place a rebar array. Select any member to change spacing, size or material. Choose <strong>Ungroup</strong> to edit individual bars.</p>
           </section>
 
           <section class="about-modal-section">
@@ -330,6 +333,12 @@
             <div class="about-modal-gestures"><span><strong>Rotate</strong> <kbd>Shift</kbd> + <kbd>Middle mouse</kbd></span><span><strong>Pan</strong> <kbd>Middle mouse</kbd></span></div>
           </section>
         </div>
+
+        <section class="about-modal-section about-revit">
+          <p class="about-modal-section-label"><span>05</span> Revit connector</p>
+          <p>Send your reinforcement layout back to Revit. Open a section from Revit, edit the bars here, then choose <strong>Send back to Revit</strong>. In the original plan, use <strong>Receive bars</strong> to review new bars and changes to detail positions and sizes. Analysis plots and capacity results stay in Concrete Design.</p>
+          <button type="button" class="about-modal-link" onclick="document.querySelector('#aboutModal .project-modal-close').click(); document.getElementById('revitConnector').showModal()">Open Revit connector <span aria-hidden="true">→</span></button>
+        </section>
 
         <footer class="about-modal-footer">
           <span>Have an idea or found an issue?</span>
