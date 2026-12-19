@@ -8,6 +8,14 @@ export function rebarPointSize(diameter, camera, viewportHeight) {
     : diameter;
 }
 
+// Section selection is in model units, but fingertips need a consistent screen radius.
+export function touchPickRadius(camera, viewportHeight, pixels = 13) {
+  const worldHeight = camera.isOrthographicCamera
+    ? (camera.top - camera.bottom) / camera.zoom
+    : 2 * Math.abs(camera.position.z) * Math.tan(camera.getEffectiveFOV() * Math.PI / 360);
+  return pixels * worldHeight / Math.max(viewportHeight, 1);
+}
+
 export function perspectiveFitDistance(size, verticalFovRadians, aspect, padding = 1.18) {
   const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
   const safeVerticalFov = Number.isFinite(verticalFovRadians) && verticalFovRadians > 0

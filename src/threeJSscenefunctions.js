@@ -11,7 +11,7 @@ import { ConcShape } from './concShape.js';
 import { updateStressStrainChart, plotSelectedPoint } from "./materialsPlotting.js";
 import { defaultPriorityForMaterial, getShapePriority } from './sectionMeshing.js';
 import { getAnalysisRaycastTargets } from './analysisScene.js';
-import { orthographicFitHeight, rebarPointSize } from './cameraView.js';
+import { orthographicFitHeight, rebarPointSize, touchPickRadius } from './cameraView.js';
 
 
 
@@ -264,11 +264,27 @@ export function setupMouseInteractions(threeJSDiv) {
     const selectionBox = new SelectionBox(camera, scene);
     const helper = new SelectionHelper(renderer, "selectBox");
 
+    function cancelGesture() {
+        helper.enabled = false;
+        helper.isDown = false;
+        helper.element.remove();
+        isLeftMouseDown = selectionGestureStarted = false;
+        pointerStart = null;
+        middlemouse = 0;
+    }
+
+    // The helper listens on the canvas itself, before our bubbling handlers.
+    function prepareGesture(event) {
+        if (event.target !== renderer.domElement) return;
+        if (event.pointerType === 'touch' && !event.isPrimary) cancelGesture();
+        else helper.enabled = true;
+    }
+
     function onPointerDown(event) {
         // Only the renderer canvas owns section selection. The stress–strain
         // inset and its controls live inside #concGui but must never clear or
         // replace a geometry selection.
-        if (event.target !== renderer.domElement) return;
+        if (event.target !== renderer.domElement || !helper.enabled) return;
 
         //Prevents resetting the scene selections if you select the buttons
         if (event.target.closest("button, input, select, textarea, .modal, .ui")) return; 
@@ -279,7 +295,9 @@ export function setupMouseInteractions(threeJSDiv) {
             isLeftMouseDown = true;
             selectionGestureStarted = true;
             pointerStart = { x: event.clientX, y: event.clientY };
-            if (!event.ctrlKey) resetSelections();
+            // Defer clearing until release so a pinch or cancelled touch preserves selection.
+            pointerStart.additive = event.ctrlKey || (document.body.hasAttribute('data-compact')
+                && document.getElementById('phoneMulti')?.getAttribute('aria-pressed') === 'true');
             setMousePosition(event);
             selectionBox.startPoint.set(mouse.x, mouse.y, 0.5);
         }
@@ -301,8 +319,10 @@ export function setupMouseInteractions(threeJSDiv) {
             const distance = pointerStart
                 ? Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y)
                 : 0;
-            const hits = distance <= 4
-                ? getClickSelection()
+            if (!pointerStart?.additive) resetSelections();
+            const touch = event.pointerType === 'touch';
+            const hits = distance <= (touch ? 8 : 4)
+                ? getClickSelection(touch)
                 : getWindowSelection(selectionBox.startPoint, selectionBox.endPoint);
             const allSelected = arraySelection(hits, scene.children);
             applySelectionColors(allSelected);
@@ -313,6 +333,8 @@ export function setupMouseInteractions(threeJSDiv) {
         pointerStart = null;
     }
 
+    threeJSDiv.addEventListener("pointerdown", prepareGesture, true);
+    threeJSDiv.addEventListener("pointercancel", cancelGesture);
     threeJSDiv.addEventListener("pointerdown", onPointerDown);
     threeJSDiv.addEventListener("pointermove", onPointerMove);
     threeJSDiv.addEventListener("pointerup", onPointerUp);
@@ -371,6 +393,9 @@ export function setupMouseInteractions(threeJSDiv) {
         const material = hit?.materialData ?? hit?.userData?.concShape?.material;
         if (material) updateStressStrainChart(material);
         if (hit?.isRebar) showSelectionView(document.getElementById('Rebar'));
+        else if (hit && document.body.hasAttribute('data-compact')) {
+            showSelectionView(document.getElementById(hit.isMesh ? 'Conc' : 'Points'));
+        }
         if (hit?.arraySpec) document.querySelector('#arrayEditors form')?.scrollIntoView({ block: 'nearest' });
     }
 
@@ -380,7 +405,8 @@ export function setupMouseInteractions(threeJSDiv) {
         processSelection(bars);
     }
 
-    function getClickSelection() {
+    function getClickSelection(touch) {
+        raycaster.params.Points.threshold = touch ? touchPickRadius(camera, renderer.domElement.clientHeight) : 1.25;
         raycaster.setFromCamera(mouse, camera);
         const intersections = raycaster.intersectObjects(scene.children, true)
             .filter(hit => isSelectable(hit.object));
@@ -713,13 +739,16 @@ export function setupMouseInteractions(threeJSDiv) {
   
 
     const dispose = () => {
+        threeJSDiv.removeEventListener("pointerdown", prepareGesture, true);
+        threeJSDiv.removeEventListener("pointercancel", cancelGesture);
         threeJSDiv.removeEventListener("pointerdown", onPointerDown);
         threeJSDiv.removeEventListener("pointermove", onPointerMove);
         threeJSDiv.removeEventListener("pointerup", onPointerUp);
         helper.dispose?.();
     };
 
-    return { onPointerDown, onPointerMove, onPointerUp, selectBars, dispose };
+    const selectAll = () => selectBars(scene.children.filter(isSelectable));
+    return { onPointerDown, onPointerMove, onPointerUp, selectBars, selectAll, dispose };
 }
 
 

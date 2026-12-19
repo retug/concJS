@@ -199,6 +199,9 @@
   }
 }
 @layer utilities {
+  .collapse {
+    visibility: collapse;
+  }
   .invisible {
     visibility: hidden;
   }
@@ -2559,3 +2562,195 @@ select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+/* The compact workspace shares the desktop inspector and scene. */
+.phone-only { display: none !important; }
+body[data-compact] .phone-only { display: flex !important; }
+body[data-compact] #middleColumn {
+  display: grid;
+  position: relative;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  padding: 0;
+  width: 100%;
+  background: white;
+  --tap: 44px;
+}
+[data-compact] #phoneHeader, [data-compact] #phoneTools, [data-compact] #phoneDock > div {
+  align-items: center;
+  gap: 6px;
+  color: #263747;
+  font-weight: 600;
+  font-size: 13px;
+}
+[data-compact] #phoneHeader { grid-row: 1; padding: 4px 10px 4px 14px; border-bottom: 1px solid var(--ui-border); }
+#phoneDiagrams { display: none; }
+[data-compact][data-show-plots="true"] #phoneDiagrams { display: flex; margin-right: auto; gap: 4px; }
+[data-compact][data-show-plots="true"] #phoneDiagrams button { background: #eef4f8; color: #164458; }
+[data-compact][data-show-plots="true"] #phoneHeader :is(.app-wordmark, #phoneAbout, #sectionResponseControl) { display: none; }
+[data-compact] #projectNotice { bottom: auto; top: 58px; pointer-events: none; font-size: 13px; }
+#phoneHeader .app-wordmark { margin-right: auto; font-size: 19px; }
+.phone-only button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 10px;
+  gap: 6px;
+  border-radius: 9px;
+  touch-action: manipulation;
+}
+#phoneFile { background: #f1f5f8; }
+#phoneAbout { color: var(--ui-muted); }
+[data-compact] #workflowTabs {
+  display: none;
+  position: absolute;
+  right: 8px;
+  top: 50px;
+  z-index: 25;
+  margin: 0;
+  padding: 8px;
+  width: min(260px, 94%);
+  max-height: calc(100% - 54px);
+  overflow: auto;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  box-shadow: 0 10px 32px #1b334538;
+}
+[data-compact] #workflowTabs.phone-open { display: grid; grid-template-columns: 1fr; }
+[data-compact] #workflowTabs :is(.workflow-tab,#toggleInspector),
+[data-compact] :is(#inspectorResize,#drag-bar) { display: none !important; }
+[data-compact] #projectFileActions { display: contents; }
+[data-compact] #workflowTabs button { min-height: var(--tap); text-align: left; padding-left: 14px; font-size: 14px; }
+[data-compact] #workflowModeStatus { padding: 8px; font-size: 12px; white-space: normal; }
+[data-compact] #concGui, [data-compact] #results {
+  grid-area: 2/1;
+  border-radius: 0;
+  border: 0;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+[data-compact] #sectionCanvas { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; -moz-user-select: none; user-select: none; }
+[data-compact] #phoneTools {
+  position: absolute;
+  max-width: calc(100% - 20px);
+  top: 10px;
+  left: 10px;
+  border-radius: 10px;
+  padding: 0 3px;
+  background: white;
+  border: 1px solid var(--ui-border);
+  box-shadow: 0 3px 12px #2034461c;
+}
+#phoneTools button { font-size: 12px; padding: 0 9px; }
+#phoneTools svg { color: #52687c; width: 18px; }
+#phoneTools::before { content: ""; width: 1px; height: 21px; background: var(--ui-border); order: 1; }
+#phoneAll, #phoneMulti { order: 2; }
+#phoneTools.empty::before, #phoneTools.empty button:not(#phoneStart), #phoneTools:not(.empty) #phoneStart { display: none; }
+#phoneTools #phoneStart { font-size: 14px; }
+#phoneTools #phoneStart svg { color: #ae4526; }
+#phoneTools button[aria-pressed="true"] { background: var(--ui-accent-soft); color: #a33919; box-shadow: inset 0 0 0 1px var(--orange); }
+[data-compact] #phoneDock {
+  grid-row: 3;
+  border-top: 1px solid var(--ui-border);
+  padding: 6px 7px max(6px, env(safe-area-inset-bottom));
+  box-shadow: 0 -3px 12px #2637470c;
+  z-index: 1;
+}
+[data-compact] #phoneDock > div { display: none; width: 100%; justify-content: space-evenly; gap: 2px; }
+[data-compact][data-workspace-mode="design"]:not([data-drawing]) #phoneDock .phone-design,
+[data-compact][data-workspace-mode="analysis"] #phoneDock .phone-results,
+[data-compact][data-drawing] #phoneDock .phone-drawing { display: flex; }
+#phoneDock button { flex: 1; height: 54px; flex-direction: column; padding: 2px; gap: 4px; font-size: 12px; white-space: nowrap; }
+#phoneDock :is(#phoneGenerate,#phoneEdit,#phoneApply) { flex: 1.32; background: var(--orange); color: #252f3b; font-weight: 700; }
+#phoneDock button[aria-pressed="true"], .phone-only button:active { background: var(--ui-accent-soft); color: #a2391b; }
+#phoneSelection { position: relative; }
+#phoneSelection sup { position: absolute; top: 0; left: 55%; padding: 1px 5px; background: #0c6577; color: white; font-size: 11px; line-height: 16px; border-radius: 12px; }
+#phoneDock .phone-drawing button { flex: 0 0 auto; min-width: 54px; border: 1px solid var(--ui-border); padding: 0 7px; }
+#phoneHint { flex: 1; font-size: 12px; max-height: 56px; overflow: auto; line-height: 1.35; padding: 0 5px; }
+[data-compact]:not([data-drawing="polygon"]) #phoneDock #phoneApply,
+[data-compact][data-drawing] :is(#phoneTools,#materialChartInset,#analysis),
+[data-compact]:not([data-drawing]) #inspectorFooter #phoneDraw { display: none !important; }
+
+/* An independently scrollable sheet leaves the canvas at the same zoom. */
+[data-compact] #inspectorBackdrop { display: block; position: fixed; inset: 0; z-index: 35; border: 0; background: #172b4059; }
+body[data-compact] #workspaceInspector {
+  position: fixed;
+  inset: auto 0 0;
+  margin-inline: auto;
+  z-index: 40;
+  width: min(100%, 540px);
+  height: min(86vh, 820px);
+  height: min(86dvh, 820px);
+  border: 0;
+  box-shadow: 0 -8px 30px #13253524;
+  border-radius: 18px 18px 0 0;
+  overflow: hidden;
+}
+[data-compact] .inspector-heading { min-height: 50px; padding: 4px 10px 2px 16px; }
+[data-compact] #collapseInspector { width: 44px; height: 44px; font-size: 0; border: 0; background: #f1f5f8; border-radius: 50%; }
+[data-compact] #collapseInspector::after { content: '×'; font: 24px/1 sans-serif; }
+[data-compact] .inspector-tabs { padding: 4px 12px 9px; gap: 6px; }
+[data-compact] #workspaceInspector button:not(#collapseInspector), [data-compact] #shapeTemplates summary { min-height: 44px; font-size: 13px !important; }
+[data-compact] #shapeTemplates { padding-block: 0; }
+[data-compact] #shapeTemplates summary { line-height: 44px; }
+[data-compact] #workspaceInspector :is(input:not([type="checkbox"]),select),
+[data-compact] .project-modal-card :is(input,select) { min-height: 44px; font-size: 16px !important; padding-inline: 6px; }
+[data-compact] #workspaceInspector input[type="checkbox"] { width: 20px; height: 20px; }
+[data-compact] #workspaceInspector label { font-size: 12px; }
+[data-compact] #workspaceInspector #userSelection > div:has(> table) { overflow-x: auto; }
+[data-compact] #rebarInfo { min-width: 370px; }
+[data-compact] #inspectorFooter { padding: 7px 12px max(8px, env(safe-area-inset-bottom)); }
+[data-compact] #workspaceInspector #inspectorFooter #phoneDraw { background: var(--orange); font-weight: 700; justify-content: center; align-items: center; width: 100%; }
+[data-compact] #windowProps { position: static; max-width: none; padding: 0; margin-bottom: 8px; }
+[data-compact] #userInputProps { max-width: none; width: 100%; padding: 10px; font-size: 13px; }
+[data-compact] #userInputProps p + p, [data-compact] #modalAbout { display: none; }
+[data-compact] #commands { margin-top: 6px; }
+[data-compact] #commands #phoneDelete { width: 100%; align-items: center; justify-content: center; color: #b91c1c; }
+[data-compact] #workspaceInspector #userBtns button { padding-inline: 2px; font-size: 12px !important; }
+
+body[data-compact] #concGui #materialChartInset {
+  left: auto; right: 10px; bottom: 10px; width: min(355px, calc(100% - 20px));
+  max-height: calc(100% - 20px); overflow: auto;
+}
+[data-compact] #concGui #materialChartInset:has(#materialChartBody[hidden]) { width: 182px; }
+[data-compact] .material-chart-heading { padding: 3px 6px 3px 12px; gap: 4px; }
+[data-compact] .material-chart-heading button { min-height: 44px; min-width: 44px; }
+[data-compact] #materialChartInset:has(#materialChartBody[hidden]) #toggleMaterialChart::after {
+  content: ""; position: absolute; inset: 0;
+}
+[data-compact] #materialChartInset:has(#materialChartBody[hidden]) #toggleMaterialChart { border: 0; font-size: 23px; }
+
+/* Keep both renderers sized, including when the other view has focus. */
+[data-compact][data-workspace-mode="analysis"] #phoneTools { display: none !important; }
+[data-compact][data-show-plots="false"] #results,
+[data-compact][data-show-plots="true"] #concGui { visibility: hidden; pointer-events: none; }
+[data-compact] #results .analysis-plots-grid { grid-template-columns: minmax(0, 1fr); padding: 5px; }
+[data-compact] #results .analysis-plot-card { min-width: 0; min-height: 435px; }
+[data-compact] #results .analysis-plot-header { flex-wrap: wrap; position: static; }
+[data-compact] #results :is(button,select) { min-height: 38px; }
+[data-compact] #results :is(input[type=number],select) { font-size: 16px; }
+[data-compact] #results #pmmPlotPanel { display: flex; flex-direction: column; justify-content: center; }
+[data-compact] #results #pmPlot { max-height: 130vw; width: 100%; min-width: 0; flex: 0 1 100%; }
+[data-compact] #results .analysis-plot-card:has(#mmPlotPanel:not([hidden])) { min-height: 615px; }
+[data-compact] #sectionResponseControl :is(legend,small) { display: none; }
+[data-compact] #sectionResponseControl { padding: 4px; gap: 4px; min-width: 0; }
+[data-compact] #sectionResponseControl label span { padding: 11px 3px; font-size: 11px; }
+[data-compact] .project-modal-card { max-height: 90dvh; overflow-y: auto; }
+@media (max-width: 365px) {
+  #phoneDock button { font-size: 11px; }
+  #phoneHeader button { padding-inline: 6px; }
+  [data-compact] #workspaceInspector #userBtns button { font-size: 11px !important; }
+}
+@media (max-height: 500px) {
+  body[data-compact] #workspaceInspector { inset: 0 auto 0 0; width: min(425px,100%); height: 100dvh; border-radius: 0; }
+  [data-compact] #phoneDock button { flex-direction: row; height: 44px; }
+  [data-compact] .inspector-heading { position: absolute; right: 4px; top: 0; padding: 0; }
+  [data-compact] .inspector-heading .app-wordmark { display: none; }
+  [data-compact] .inspector-tabs { padding: 4px 55px 4px 8px; }
+  [data-compact] #phoneHeader { padding-block: 1px; }
+  [data-compact][data-workspace-mode="analysis"] #phoneHeader :is(.app-wordmark, #phoneAbout) { display: none; }
+  [data-compact] #phoneHeader #sectionResponseControl { position: static; margin: 0 auto 0 0; width: min(360px, calc(100% - 102px)); padding: 0; border: none; box-shadow: none; }
+  [data-compact] #results .analysis-plot-header { padding: 4px 8px; }
+  [data-compact] #results .analysis-plot-header > div:first-child { display: none; }
+  [data-compact] #phoneDock { padding-block: 3px; }
+}

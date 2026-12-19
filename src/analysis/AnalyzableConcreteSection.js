@@ -116,7 +116,9 @@ export class AnalyzableConcreteSection extends SectionAnalysis {
                 zaxis: { title: { text: "P (kips)" }, gridcolor: "#e2e8f0", zerolinecolor: "#94a3b8" },
                 aspectmode: "manual",
                 aspectratio: { x: 1, y: 1, z: 1.15 },
-                camera: { eye: { x: 1.45, y: 1.45, z: 1.05 } }
+                camera: { eye: document.body.hasAttribute('data-compact')
+                    ? { x: 1.92, y: 1.92, z: 1.4 }
+                    : { x: 1.45, y: 1.45, z: 1.05 } }
             },
             legend: { orientation: "h", x: 0, y: 1.04, bgcolor: "rgba(255,255,255,0.82)" },
             margin: { l: 0, r: 0, b: 0, t: 38 }

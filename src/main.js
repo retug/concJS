@@ -12,7 +12,7 @@ import {
   updateCustomConcreteStrengthVisibility,
   stressStrainChart
 } from './materialsPlotting.js';
-import { initializeWorkspaceLayout, setWorkspaceMode } from './workspaceLayout.js';
+import { initializeWorkspaceLayout, initializeMobileTools, setWorkspaceMode } from './workspaceLayout.js';
 import './workspace.css';
 import { setupDrawingTools } from './drawingTools.js';
 import './selectionPolish.css';
@@ -43,6 +43,7 @@ import "./materialsPlotting.js";
 import "./threeJSscenefunctions.js";
 import "../src/style.css";
 import "./tailwind.css";
+import "./mobile.css";
 import discTextureUrl from '../static/disc.png';
 
 
@@ -101,6 +102,7 @@ function captureDesignWorkspace() {
     objects: scene.children.map(captureObject),
     camera: {
       mode: sceneCameraMode,
+      width: concGui.clientWidth,
       position: camera.position.clone(),
       quaternion: camera.quaternion.clone(),
       zoom: camera.zoom
@@ -262,6 +264,7 @@ function returnToDesignWorkspace() {
   designWorkspaceSnapshot = null;
   setWorkflowMode("design", "Editing section — generate PM to analyze");
   if (document.body.dataset.workspaceReady) setWorkspaceMode("design");
+  if (document.body.hasAttribute('data-compact') && snapshot.camera.width !== concGui.clientWidth) fitDesign();
   requestAnimationFrame(SceneFunctions.resizeThreeJsScene);
 }
 
@@ -277,6 +280,11 @@ function getDesignModel() {
 function frameCreatedShapes(shapes) {
   const meshes = (shapes ?? []).map(shape => shape?.mesh).filter(Boolean);
   fitCameraToObjects(meshes);
+}
+
+function fitDesign() {
+  fitCameraToObjects(scene.children.filter(child =>
+    (child.isPoints && !child.isReference) || child.userData?.concShape));
 }
 
 function getActiveCameraObjects() {
@@ -476,6 +484,12 @@ document.addEventListener("DOMContentLoaded", () => {
     getDesignModel, getSprite, tools: SceneFunctions,
     selectBars: bars => mouseInteractionHandlers.selectBars(bars)
   });
+  initializeMobileTools({
+    scene,
+    fit: fitDesign,
+    selectAll: () => mouseInteractionHandlers?.selectAll(),
+    remove: () => SceneFunctions.deleteSelectedElements()
+  });
   SceneFunctions.setupDragAndAnalyze();
   toggleShapeButtons();
   populateMaterialDropdown();
@@ -569,6 +583,9 @@ document.addEventListener("DOMContentLoaded", () => {
       try {
         const createdShapes = addShapeToScene(scene, sprite);
         frameCreatedShapes(createdShapes);
+        if (createdShapes?.length && document.body.hasAttribute('data-compact')) {
+          document.getElementById('collapseInspector').click();
+        }
       } catch (error) {
         console.error('Could not add prebuilt shape:', error);
         alert(error.message);
@@ -905,10 +922,13 @@ function updateDynamicGrid() {
   let divisions = Math.max(2, Math.ceil((halfExtent * 2) / step));
   if (divisions % 2 !== 0) divisions += 1;
   const size = divisions * step;
-  const nextSignature = [centerX, centerY, size, divisions].join(':');
+  const compact = document.body.hasAttribute('data-compact');
+  const nextSignature = [centerX, centerY, size, divisions, compact].join(':');
   if (nextSignature === gridSignature) return;
 
-  const nextGrid = new THREE.GridHelper(size, divisions, 0x7b818a, 0xa7adb5);
+  const nextGrid = compact
+    ? new THREE.GridHelper(size, divisions, 0x9cabb8, 0xd3dde5)
+    : new THREE.GridHelper(size, divisions, 0x7b818a, 0xa7adb5);
   nextGrid.rotation.x = Math.PI / 2;
   nextGrid.position.set(centerX, centerY, -0.02);
   nextGrid.userData.isDynamicDesignGrid = true;

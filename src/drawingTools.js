@@ -74,6 +74,7 @@ export function setupDrawingTools({ canvas, scene, controls, getCamera, getDesig
   function close() {
     mode = start = end = gesture = shape = rings = selected = null;
     dirty = false;
+    delete document.body.dataset.drawing;
     panel.hidden = true;
     canvas.style.cursor = '';
     overlay.replaceChildren();
@@ -101,6 +102,7 @@ export function setupDrawingTools({ canvas, scene, controls, getCamera, getDesig
     close();
     if (toggle) return;
     mode = next;
+    document.body.dataset.drawing = mode;
     panel.hidden = false;
     canvas.style.cursor = 'crosshair';
     buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.tool === mode)));
@@ -265,7 +267,18 @@ export function setupDrawingTools({ canvas, scene, controls, getCamera, getDesig
   }
 
   function pointer(event) {
-    if (!mode || !event.isPrimary || (gesture && gesture.id !== event.pointerId)) return;
+    if (!mode) return;
+    // A second finger must never start selection or complete an array.
+    if (event.pointerType === 'touch' && !event.isPrimary) {
+      event.stopImmediatePropagation();
+      if (event.type === 'pointerdown') {
+        gesture = start = end = null;
+        message('Use one finger to draw.');
+        draw();
+      }
+      return;
+    }
+    if (!event.isPrimary || (gesture && gesture.id !== event.pointerId)) return;
     const down = event.type === 'pointerdown', up = event.type === 'pointerup';
     if (down && event.button !== 0) return;
     if (!down && !gesture && (event.buttons || up)) return;
@@ -284,7 +297,7 @@ export function setupDrawingTools({ canvas, scene, controls, getCamera, getDesig
       if (editing()) return pick(event);
       if (!start) start = p;
     }
-    const moved = gesture && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > 3;
+    const moved = gesture && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > (event.pointerType === 'touch' ? 8 : 3);
     if (editing()) {
       if (gesture?.vertex && moved) changeVertex(p);
     } else {
