@@ -9,7 +9,7 @@ let resetView;
 const panels = () => compact.matches ? phone : state;
 
 const STORAGE_KEY = 'concretejs.workspace-layout.v1';
-const defaults = { width: 300, split: 0.55, collapsed: false, chartCollapsed: false, designTab: 'section' };
+const defaults = { width: 300, split: 0.42, collapsed: false, chartCollapsed: false, designTab: 'section' };
 let state = { ...defaults };
 let mode = 'design';
 let resizeMaterialChart = () => {};

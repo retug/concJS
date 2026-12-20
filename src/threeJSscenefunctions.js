@@ -1,6 +1,6 @@
 import { camera, renderer, scene, getSprite } from "./main.js"; 
 import * as THREE from 'three';
-import { arraySelection } from './rebarArrays.js';
+import { arraySelection, closestArrayBar } from './rebarArrays.js';
 import { showArrayEditors } from './arrayInspector.js';
 import { rebarArea, rebarDia } from './rebarProperties.js';
 export { rebarArea, rebarDia } from './rebarProperties.js';
@@ -178,6 +178,7 @@ export function addRebar(x, y, barSize, scene, sprite, options = {}) {
 }
 
 export function resetProjectSelections() {
+    document.dispatchEvent(new CustomEvent('arrays:selection', { detail: [] }));
     document.getElementById('arrayEditors')?.replaceChildren();
     allSelectedPnts = [];
     allSelectedRebar = [];
@@ -413,6 +414,11 @@ export function setupMouseInteractions(threeJSDiv) {
         const pointHit = intersections.filter(hit => hit.object.isPoints === true)
             .sort((a, b) => a.distanceToRay - b.distanceToRay)[0];
         if (pointHit) return [pointHit.object];
+        const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+        const point = raycaster.ray.intersectPlane(plane, new THREE.Vector3());
+        const tolerance = touchPickRadius(camera, renderer.domElement.clientHeight, touch ? 10 : 5);
+        const group = point && closestArrayBar(scene.children, point, tolerance);
+        if (group) return [group];
 
         const polygonHits = intersections
             .filter(hit => hit.object.isMesh === true && hit.object.userData?.concShape)
@@ -523,7 +529,7 @@ export function setupMouseInteractions(threeJSDiv) {
         rebarTable.innerHTML = "";
         showArrayEditors(allSelectedRebar, {
             scene,
-            replace(members, { next, points, size, material }) {
+            replace(members, { spec, points, size, material }) {
                 const sprite = getSprite();
                 if (!sprite) throw new Error('Wait for the bar texture to load.');
                 const replacements = points.map(({ x, y }) =>
@@ -537,11 +543,14 @@ export function setupMouseInteractions(threeJSDiv) {
                     bar.material.dispose();
                 }
                 for (const bar of replacements) {
-                    bar.arraySpec = next;
+                    bar.arraySpec = spec;
                     scene.add(bar);
                 }
                 applySelectionColors(replacements);
-                processSelection(replacements);
+                allSelectedRebar.push(...replacements);
+                document.getElementById('rebarSelected').textContent = allSelectedRebar.length;
+                updateStressStrainChart(material);
+                return replacements;
             },
             ungroup(members) {
                 for (const bar of members) delete bar.arraySpec;
@@ -974,7 +983,16 @@ export function setupRaycastingForResults(scene, camera, renderer) {
         }
     }
 
+    let press = null, navigated = false;
+    function beginNavigation(event) {
+        press = { x: event.clientX, y: event.clientY };
+        navigated = !event.isPrimary;
+    }
+    function trackNavigation(event) {
+        if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 5) navigated = true;
+    }
     function onClick(event) {
+        if (navigated) return;
         let intersects = updateRaycaster(event);
         if (intersects.length === 0) return;
 
@@ -1002,10 +1020,14 @@ export function setupRaycastingForResults(scene, camera, renderer) {
     }
 
     renderer.domElement.addEventListener('mousemove', onMouseMove);
+    renderer.domElement.addEventListener('pointerdown', beginNavigation);
+    renderer.domElement.addEventListener('pointermove', trackNavigation);
     renderer.domElement.addEventListener('click', onClick);
 
     activeResultsRaycastingCleanup = () => {
         renderer.domElement.removeEventListener('mousemove', onMouseMove);
+        renderer.domElement.removeEventListener('pointerdown', beginNavigation);
+        renderer.domElement.removeEventListener('pointermove', trackNavigation);
         renderer.domElement.removeEventListener('click', onClick);
         if (hoveredObject) hoveredObject.material.wireframe = originalMeshWireframe;
         if (hoveredRebar) hoveredRebar.material.opacity = originalRebarOpacity;

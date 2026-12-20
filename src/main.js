@@ -264,6 +264,7 @@ function returnToDesignWorkspace() {
   designWorkspaceSnapshot = null;
   setWorkflowMode("design", "Editing section — generate PM to analyze");
   if (document.body.dataset.workspaceReady) setWorkspaceMode("design");
+  requestAnimationFrame(() => document.dispatchEvent(new Event('arrays:refresh')));
   if (document.body.hasAttribute('data-compact') && snapshot.camera.width !== concGui.clientWidth) fitDesign();
   requestAnimationFrame(SceneFunctions.resizeThreeJsScene);
 }
@@ -354,7 +355,7 @@ function updateCameraControlUI(mode) {
   const hint = document.getElementById('sectionCameraHint');
   if (hint) {
     hint.textContent = mode === 'top'
-      ? 'Orthographic top view · zoom only'
+      ? 'Orthographic top view · drag to pan, scroll to zoom'
       : 'Rotate, pan, and zoom';
   }
 }
@@ -376,8 +377,8 @@ export function setSceneCameraMode(mode, { fit = true, restorePerspective = true
   controls.enableRotate = interaction.enableRotate && Boolean(designWorkspaceSnapshot);
   controls.enablePan = interaction.enablePan && Boolean(designWorkspaceSnapshot);
   controls.mouseButtons = {
-    LEFT: THREE.MOUSE.ROTATE,
-    MIDDLE: THREE.MOUSE.DOLLY,
+    LEFT: camera.isOrthographicCamera ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE,
+    MIDDLE: camera.isOrthographicCamera ? THREE.MOUSE.PAN : THREE.MOUSE.DOLLY,
     RIGHT: THREE.MOUSE.PAN
   };
 

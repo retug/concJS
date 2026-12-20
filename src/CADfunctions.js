@@ -102,6 +102,7 @@ export function setupMoveShortcut() {
         for (const spec of new Set(selectedRebar.map(bar => bar.arraySpec).filter(Boolean))) {
             Object.assign(spec, offsetArray(spec, Xmove, Ymove));
         }
+        document.dispatchEvent(new Event('arrays:refresh'));
         for (const rebar of selectedRebar) {
             const pos = rebar.geometry.attributes.position;
             pos.array[0] += Xmove;

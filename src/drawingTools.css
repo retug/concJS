@@ -21,8 +21,6 @@
 .array-editor header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 13px; }
 .array-editor header span { font-size: 11px; color: var(--ui-muted); }
 .array-editor .draw-row { margin-top: 6px; }
-#workspaceInspector .array-editor button[data-apply] { background: #253d51; border-color: #253d51; color: white; font-weight: 600; }
-#workspaceInspector .array-editor button[data-apply]:enabled:hover { background: #116b83; }
 #userSelection div:has(> #rebarInfo):has(#rebarData:empty) { display: none; }
 #concGui { container-type: inline-size; }
 body[data-workspace-mode="analysis"] #materialChartInset {
@@ -53,3 +51,31 @@ body[data-workspace-mode="analysis"] #materialChartInset {
   .response-canvas { height: 125px; }
   .response-meta { padding: 5px 8px; font-size: 10px; gap: 3px 7px; }
 }
+
+.array-grips {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; touch-action: none; z-index: 2;
+}
+body[data-drawing] .array-grips, body[data-workspace-mode="analysis"] .array-grips { display: none; }
+.array-grips .reference { fill: none; stroke: #12677b; stroke-width: 1.8; stroke-dasharray: 7 5; }
+.array-grips rect { fill: white; stroke: #12677b; stroke-width: 2; }
+.array-grips .grip-hit { fill: transparent; pointer-events: all; cursor: grab; touch-action: none; }
+.array-grips g:hover rect { fill: #ffdfd1; }
+.array-grips.dragging { cursor: grabbing; }
+.array-grips.invalid .reference { stroke: #b42318; }
+.array-grips .grip-preview { fill: #ff9168; stroke: #712c14; }
+.grip-hint {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 14;
+  padding: 7px 12px; border-radius: 6px; background: #18354b; color: #fff; font-size: 13px;
+  font-variant-numeric: tabular-nums; pointer-events: none; width: max-content; max-width: 90%;
+}
+.array-grips.invalid + .grip-hint { background: #982f20; }
+.draw-panel .cover-row { margin-top: 7px; }
+.draw-panel .cover-row label:last-child { flex: 1.35; }
+.draw-panel [data-guide] { font-size: 11px; }
+@media (pointer: coarse) {
+  .array-grips .grip-hit { r: 18px; }
+  .array-grips rect { stroke-width: 3; }
+}
+[data-compact] .grip-hint { top: 66px; }
+[data-compact] #phoneTools { z-index: 3; }

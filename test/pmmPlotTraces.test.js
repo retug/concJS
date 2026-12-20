@@ -90,7 +90,7 @@ test('selected-axis loops close in orange and retain exact angle/profile metadat
       const line = traces[offset];
       assert.equal(line.type, 'scatter3d');
       assert.equal(line.mode, 'lines');
-      assert.equal(line.line.color, '#ff8c69');
+      assert.equal(line.line.color, '#d45b2b');
       assert.equal(line.meta.isPMMAxis, true);
       assert.equal(line.meta.mode, prefix ? 'phi' : 'nominal');
       assert.equal(line.meta.isPMMSurface, undefined);
@@ -109,28 +109,19 @@ test('selected-axis loops close in orange and retain exact angle/profile metadat
   }
 });
 
-test('each angle has a stable colored surface band and clickable nominal/design guides', () => {
+test('capacity surfaces use subdued guides by strength basis and keep every angle clickable', () => {
   const results = sampledPMM();
   const traces = createPMMPlotTraces(results, 45);
   const surfaces = traces.filter(trace => trace.meta?.isPMMSurface);
   const guides = traces.filter(trace => trace.meta?.isPMMAngleGuide);
   assert.equal(guides.length, 24); // 0–165°, with 180° represented by the same axis as 0°.
-  assert.deepEqual(surfaces[0].facecolor, surfaces[1].facecolor);
+  assert.notEqual(surfaces[0].color, surfaces[1].color);
   for (const surface of surfaces) {
-    assert.equal(surface.facecolor.length, surface.i.length);
-    assert.equal(new Set(surface.facecolor).size, 12);
-    // Both opposite strips of one bending axis share a color, including
-    // triangles closing the axial poles. No strip remains a grey fallback.
-    for (let strip = 0; strip < 12; strip++) {
-      const first = surface.facecolor.slice(strip * 98, (strip + 1) * 98);
-      const opposite = surface.facecolor.slice((strip + 12) * 98, (strip + 13) * 98);
-      assert.equal(new Set(first).size, 1);
-      assert.deepEqual(first, opposite);
-      assert.notEqual(first[0], surface.color);
-      const angleGuides = guides.filter(trace => trace.customdata[0][0] === strip * 15);
-      assert.equal(angleGuides.length, 2);
-      assert.ok(angleGuides.every(trace => trace.line.color === first[0]));
-    }
+    assert.equal(surface.facecolor, undefined);
+    const family = guides.filter(trace => trace.meta.strengthBasis === surface.meta.strengthBasis);
+    assert.equal(family.length, 12);
+    assert.equal(new Set(family.map(trace => trace.line.color)).size, 1);
+    assert.ok(family.every(trace => trace.opacity < 0.5));
   }
   for (const guide of guides) {
     const prefix = guide.meta.strengthBasis === 'design' ? 'phi' : '';
@@ -141,7 +132,7 @@ test('each angle has a stable colored surface band and clickable nominal/design 
     assert.equal(guide.legendgroup, `pmm-${guide.meta.strengthBasis}`);
     assert.equal(guide.line.dash, prefix ? 'solid' : 'dash');
     assert.ok(guide.line.width < 4);
-    assert.notEqual(guide.line.color, '#ff8c69');
+    assert.notEqual(guide.line.color, '#d45b2b');
     assert.equal(guide.x.length, 101);
     for (let index = 0; index <= 100; index++) {
       const profile = index % 100;

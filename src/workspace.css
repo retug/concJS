@@ -135,8 +135,31 @@ button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-v
 #results .analysis-plot-card:has(#pmmDemandPanel:not([hidden])) { grid-column: 1 / -1; height: max(230px, calc(var(--results-height, 500px) - 18px)); }
 .analysis-plot-card:has(#pmmDemandPanel:not([hidden])) .plot-control-row { display: none; }
 #results .analysis-plot-card:has(#mmTablePanel:not([hidden])) { height: max(300px, calc(var(--results-height, 500px) - 18px)); }
-.plot-action-row button, .plot-action-row .export-plot-button { background: var(--orange); color: var(--ui-text); border-color: var(--orange); }
-.plot-action-row button:hover { background: var(--ui-accent-soft); }
+#results .plot-action-row button { background: #fff; color: #29485d; border-color: #cedae3; }
+#results #generateMMButton { background: #12677b; color: #fff; border-color: #12677b; }
+#results .plot-action-row button:hover:enabled { background: #eaf3f6; border-color: #12677b; color: #17495a; }
+#results .analysis-plot-card { container-type: inline-size; min-width: 0; min-height: 354px; }
+#results .analysis-plot-header { padding: 10px 12px; gap: 8px; align-items: center; }
+#results .analysis-plot-header .analysis-eyebrow { color: #486679; }
+#results .plot-action-row { gap: 6px; }
+#results #mmAxialLoad { max-width: 115px; min-width: 0; }
+#mmLoadControls { margin: 0; border-bottom: 1px solid #e3ebef; }
+#mmLoadControls > summary { padding: 9px 14px; color: #176277; font-size: 12px; font-weight: 650; }
+#mmLoadControls > summary:hover { background: #f0f7fa; }
+#mmLoadControls .plot-action-row { padding-top: 0; }
+#mmAxialRange { margin-bottom: 7px; }
+#results .analysis-plot-card:has(#mmLoadControls[open]) { min-height: 560px; }
+#results #mmPlotPanel { min-height: 225px; }
+#results .legend .traces:has(.js-line) .legendpoints { display: none; }
+@container (max-width: 630px) {
+  #results .analysis-plot-header .analysis-eyebrow { display: none; }
+  #results .analysis-plot-header h3 { font-size: 15px; }
+  #results .analysis-plot-header { padding: 8px 10px; }
+  #results .plot-control-row { order: 3; }
+  #results .plot-control-row label { display: flex; align-items: center; gap: 6px; }
+  #results .plot-control-row select { padding: 3px 6px; }
+}
+#results .plot-status:empty, #results .plot-helper-text:empty { display: none; }
 .project-notice[data-kind="success"] { color: var(--ui-text); background: var(--ui-accent-soft); border-color: var(--orange); }
 .project-notice[data-kind="error"] { color: var(--ui-error); background: #fef2f2; border-color: var(--ui-error); }
 .primary-action { color: var(--ui-text); background: var(--orange); }

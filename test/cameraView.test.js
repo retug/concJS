@@ -52,10 +52,10 @@ test('perspective fitting moves farther away for a narrow viewport', () => {
   assert.ok(Number.isFinite(wideDistance));
 });
 
-test('orthographic top view permits zoom but locks rotation and panning', () => {
+test('orthographic top view permits pan and zoom but locks rotation', () => {
   assert.deepEqual(cameraInteractionForMode('top'), {
     enableRotate: false,
-    enablePan: false,
+    enablePan: true,
     enableZoom: true
   });
   assert.deepEqual(cameraInteractionForMode('perspective'), {

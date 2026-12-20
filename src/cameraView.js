@@ -43,7 +43,7 @@ export function cameraInteractionForMode(mode) {
   const topView = mode === 'top';
   return {
     enableRotate: !topView,
-    enablePan: !topView,
+    enablePan: true,
     enableZoom: true
   };
 }

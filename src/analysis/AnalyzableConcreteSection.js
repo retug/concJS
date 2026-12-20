@@ -71,17 +71,20 @@ export class AnalyzableConcreteSection extends SectionAnalysis {
                                 <button id="mmTableTab" type="button" role="tab" aria-selected="false" aria-controls="mmTablePanel" tabindex="-1">Table</button>
                             </div>
                         </div>
-                        <div class="plot-action-row">
-                            <label for="mmAxialLoad">
-                                Axial load (kips)<input id="mmAxialLoad" type="number" step="1" value="0">
-                            </label>
-                            <button id="addMMLoadButton" type="button">Add load</button>
-                            <button id="generateMMButton" type="button">Generate MM</button>
-                            <button id="clearMMLoadsButton" type="button">Clear loads</button>
-                            <button id="exportAnalysisExcelButton" class="export-plot-button" type="button">Export Excel</button>
-                        </div>
-                        <div id="mmLoadSeries" class="mm-load-series" aria-label="Axial loads plotted on the M–M chart"></div>
-                        <div id="mmAxialRange" class="plot-helper-text"></div>
+                        <details id="mmLoadControls">
+                            <summary>Axial loads &amp; export</summary>
+                            <div class="plot-action-row">
+                                <label for="mmAxialLoad">
+                                    Axial load (kips)<input id="mmAxialLoad" type="number" step="1" value="0">
+                                </label>
+                                <button id="addMMLoadButton" type="button">Add load</button>
+                                <button id="generateMMButton" type="button">Generate MM</button>
+                                <button id="clearMMLoadsButton" type="button">Clear loads</button>
+                                <button id="exportAnalysisExcelButton" class="export-plot-button" type="button">Export Excel</button>
+                            </div>
+                            <div id="mmLoadSeries" class="mm-load-series" aria-label="Axial loads plotted on the M–M chart"></div>
+                            <div id="mmAxialRange" class="plot-helper-text"></div>
+                        </details>
                         <div id="mmDemandContext" class="plot-helper-text"></div>
                         <div id="mmStatus" class="plot-status" role="status"></div>
                         <div id="excelExportStatus" class="plot-status" role="status"></div>
@@ -90,6 +93,11 @@ export class AnalyzableConcreteSection extends SectionAnalysis {
                     </section>
                 </div>
             `;
+            const loads = document.getElementById('mmLoadControls');
+            loads.addEventListener('toggle', () => {
+                const plot = document.getElementById('mmPlot');
+                if (plot?.data && plot.clientHeight) void Plotly.Plots.resize(plot);
+            });
             this.populateAngleDropdown(uniqueAngles);
             this.setupPMMViewTabs();
             this.setupResultViewTabs(['mmPlotTab', 'mmTableTab']);
@@ -102,6 +110,11 @@ export class AnalyzableConcreteSection extends SectionAnalysis {
         window.selectedAngle = selectedAngle;
         window.selectedIndex = 0;
     
+        const axis = text => ({
+            title: { text, font: { size: 12, color: '#365166' } },
+            showbackground: true, backgroundcolor: '#f6f9fb',
+            gridcolor: '#dce6ec', zerolinecolor: '#99adbb', tickfont: { size: 10 }, nticks: 6
+        });
         let layout = {
             paper_bgcolor: "#ffffff",
             plot_bgcolor: "#ffffff",
@@ -111,17 +124,23 @@ export class AnalyzableConcreteSection extends SectionAnalysis {
                 dragmode: 'orbit',
                 uirevision: 'pmm-camera',
                 bgcolor: "#ffffff",
-                xaxis: { title: { text: "M2 / Mx (kip-ft)" }, gridcolor: "#e2e8f0", zerolinecolor: "#94a3b8" },
-                yaxis: { title: { text: "M3 / My (kip-ft)" }, gridcolor: "#e2e8f0", zerolinecolor: "#94a3b8" },
-                zaxis: { title: { text: "P (kips)" }, gridcolor: "#e2e8f0", zerolinecolor: "#94a3b8" },
+                xaxis: axis('M2 / Mx (kip-ft)'),
+                yaxis: axis('M3 / My (kip-ft)'),
+                zaxis: axis('P (kips)'),
                 aspectmode: "manual",
                 aspectratio: { x: 1, y: 1, z: 1.15 },
-                camera: { eye: document.body.hasAttribute('data-compact')
-                    ? { x: 1.92, y: 1.92, z: 1.4 }
-                    : { x: 1.45, y: 1.45, z: 1.05 } }
+                // Reserve space inside the 3D viewport for the two lower axis titles.
+                camera: {
+                    center: { x: 0, y: 0, z: -0.16 },
+                    eye: document.body.hasAttribute('data-compact')
+                        ? { x: 1.86, y: 1.86, z: 1.35 }
+                        : { x: 1.72, y: 1.72, z: 1.16 }
+                }
             },
-            legend: { orientation: "h", x: 0, y: 1.04, bgcolor: "rgba(255,255,255,0.82)" },
-            margin: { l: 0, r: 0, b: 0, t: 38 }
+            legend: { orientation: 'h', x: 0.5, xanchor: 'center', y: 1.01, yanchor: 'bottom',
+                bgcolor: 'rgba(0,0,0,0)', traceorder: 'normal', itemsizing: 'trace' },
+            hoverlabel: { bgcolor: '#fff', bordercolor: '#b8cbd7', font: { color: '#203b50' } },
+            margin: { l: 4, r: 4, b: 6, t: 22 }
         };
     
         let plotDiv = document.getElementById("pmPlot");
@@ -480,7 +499,7 @@ export class AnalyzableConcreteSection extends SectionAnalysis {
         const status = document.getElementById('mmStatus');
         if (status) { status.textContent = message; status.style.color = '#586979'; }
         const context = document.getElementById('mmDemandContext');
-        if (context) context.textContent = this.activeDemand ? `Demand: ${this.activeDemand.name} · P = ${this.activeDemand.P} kips` : 'No demand selected · default axial load is 0 kips.';
+        if (context) context.textContent = this.activeDemand ? `Demand: ${this.activeDemand.name} · P = ${this.activeDemand.P} kips` : '';
         const plot = document.getElementById('mmPlot');
         if (plot?.data) void Plotly.react(plot, [], {
             ...plot.layout, title: { text: 'M–M slice pending' }, annotations: []
@@ -646,7 +665,7 @@ export class AnalyzableConcreteSection extends SectionAnalysis {
         const demandOverlay = createMMDemandOverlay(result, this.activeDemand);
         const results = (this.momentMomentResults?.length ? this.momentMomentResults : [result])
             .filter(Boolean);
-        const traces = results.flatMap((loadResult, loadIndex) => createMM2DTraces(loadResult, { loadIndex }));
+        const traces = results.flatMap((loadResult, loadIndex) => createMM2DTraces(loadResult, { loadIndex, single: results.length === 1 }));
         traces.push(...demandOverlay.traces);
         const selected = this.selectedMomentMomentPoint;
         const selectedPoint = selected ? result.points[selected.pointIndex] : null;
@@ -665,6 +684,7 @@ export class AnalyzableConcreteSection extends SectionAnalysis {
                     symbol: 'diamond',
                     line: { color: '#ffffff', width: 1.5 }
                 },
+                showlegend: false,
                 meta: { isMomentMomentHighlight: true },
                 hovertemplate: "Mx: %{x:.2f} kip-ft<br>My: %{y:.2f} kip-ft<extra>Selected</extra>"
             });
@@ -672,33 +692,25 @@ export class AnalyzableConcreteSection extends SectionAnalysis {
 
         const loadCount = results.length;
 
+        const mmAxis = text => ({
+            title: { text, standoff: 8, font: { size: 12, color: '#365166' } },
+            automargin: true, gridcolor: '#e1eaf0', zeroline: true, zerolinecolor: '#91a6b5',
+            zerolinewidth: 1.4, tickfont: { size: 11, color: '#506879' }, nticks: 7
+        });
         Plotly.react(plot, traces, {
-            title: {
-                text: `M–M capacity · ${loadCount} axial load${loadCount === 1 ? '' : 's'}`,
-                font: { size: 14, color: "#334155" }
-            },
-            paper_bgcolor: "#ffffff",
-            plot_bgcolor: "#ffffff",
-            font: { family: "Inter, system-ui, sans-serif", color: "#334155", size: 11 },
-            xaxis: { title: { text: "M2 / Mx (kip-ft)" }, zeroline: true, gridcolor: "#e2e8f0", zerolinecolor: "#94a3b8" },
-            yaxis: {
-                title: { text: "M3 / My (kip-ft)" },
-                zeroline: true,
-                gridcolor: "#e2e8f0",
-                zerolinecolor: "#94a3b8",
-                scaleanchor: "x",
-                scaleratio: 1
-            },
+            paper_bgcolor: '#fff',
+            plot_bgcolor: '#f8fafc',
+            font: { family: 'Inter, system-ui, sans-serif', color: '#334155', size: 11 },
+            hoverlabel: { bgcolor: '#fff', bordercolor: '#b8cbd7', font: { color: '#203b50' } },
+            xaxis: mmAxis('M2 / Mx (kip-ft)'),
+            yaxis: { ...mmAxis('M3 / My (kip-ft)'), scaleanchor: 'x', scaleratio: 1 },
             legend: {
-                title: { text: "Axial load bands" },
-                orientation: "h",
-                x: 0,
-                y: 1.12,
-                entrywidthmode: "pixels",
-                entrywidth: 150
+                ...(loadCount === 1 ? { title: { text: 'P = ' + result.axialLoad.toFixed(2) + ' kips' } } : {}),
+                orientation: 'h', x: 0.5, xanchor: 'center', y: 1.04, yanchor: 'bottom',
+                traceorder: 'normal', bgcolor: 'rgba(0,0,0,0)'
             },
-            margin: { l: 60, r: 20, b: 55, t: 55 }
-        }, { responsive: true });
+            margin: { l: 55, r: 20, b: 46, t: 36 }
+        }, { responsive: true, displaylogo: false });
 
         if (!plot.dataset.responseSelectionListenerAdded) {
             plot.on('plotly_click', event => {
@@ -728,7 +740,7 @@ export class AnalyzableConcreteSection extends SectionAnalysis {
         if (demandContext) {
             demandContext.textContent = this.activeDemand
                 ? `${this.activeDemand.name} · P = ${this.activeDemand.P} kips${demandOverlay.message ? ` · ${demandOverlay.message}` : ''}`
-                : `No demand selected · default axial load is ${result.axialLoad.toFixed(2)} kips.`;
+                : '';
         }
         const tablePanel = document.getElementById('mmTablePanel');
         if (refreshTable) {
@@ -1254,8 +1266,8 @@ export class AnalyzableConcreteSection extends SectionAnalysis {
             controls.enablePan = interaction.enablePan;
             controls.enableZoom = interaction.enableZoom;
             controls.mouseButtons = {
-                LEFT: THREE.MOUSE.ROTATE,
-                MIDDLE: THREE.MOUSE.DOLLY,
+                LEFT: camera.isOrthographicCamera ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE,
+                MIDDLE: camera.isOrthographicCamera ? THREE.MOUSE.PAN : THREE.MOUSE.DOLLY,
                 RIGHT: THREE.MOUSE.PAN
             };
             

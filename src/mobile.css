@@ -167,7 +167,9 @@ body[data-compact] #concGui #materialChartInset {
 [data-compact] #results :is(input[type=number],select) { font-size: 16px; }
 [data-compact] #results #pmmPlotPanel { display: flex; flex-direction: column; justify-content: center; }
 [data-compact] #results #pmPlot { max-height: 130vw; width: 100%; min-width: 0; flex: 0 1 100%; }
-[data-compact] #results .analysis-plot-card:has(#mmPlotPanel:not([hidden])) { min-height: 615px; }
+[data-compact] #results .analysis-plot-card:has(#mmLoadControls[open]) { min-height: 630px; }
+[data-compact] #mmLoadControls > summary { padding-block: 14px; }
+[data-compact] #results .plot-control-row label { display: grid; gap: 3px; }
 [data-compact] #sectionResponseControl :is(legend,small) { display: none; }
 [data-compact] #sectionResponseControl { padding: 4px; gap: 4px; min-width: 0; }
 [data-compact] #sectionResponseControl label span { padding: 11px 3px; font-size: 11px; }

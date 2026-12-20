@@ -1,5 +1,8 @@
 import * as THREE from 'three';
-import { applyPolygon, layoutBars, readPolygon, skipExisting } from './drawingGeometry.js';
+import { arrayPoints, referenceCorners } from './rebarArrays.js';
+import { coverControls, readCover } from './arrayInspector.js';
+import { setupArrayGrips } from './arrayGrips.js';
+import { applyPolygon, readPolygon, skipExisting } from './drawingGeometry.js';
 import './drawingTools.css';
 
 const markup = `
@@ -19,6 +22,7 @@ const markup = `
         <label id="pitch-y-label">Max Y (in)<input id="pitch-y" type="number" min="0.001" step="any" value="6"></label>
       </div>
       <label>Bar material<select id="array-material"></select></label>
+      ${coverControls}
     </div>
     <div id="polygon-controls">
       <label>Polygon<select id="polygon-picker"></select></label>
@@ -60,14 +64,16 @@ export function setupDrawingTools({ canvas, scene, controls, getCamera, getDesig
     return { x: (1 + v.x) * canvas.clientWidth / 2, y: (1 - v.y) * canvas.clientHeight / 2 };
   }
 
-  function position(event) {
+  setupArrayGrips({ canvas, controls, project, position });
+
+  function position(event, snapEnabled = el('draw-snap').checked) {
     const rect = canvas.getBoundingClientRect();
     const x = (event.clientX - rect.left) / rect.width;
     const y = (event.clientY - rect.top) / rect.height;
     ray.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), getCamera());
     const p = ray.ray.intersectPlane(plane, new THREE.Vector3());
     if (!p) return null;
-    const snap = el('draw-snap').checked && !event.altKey ? Math.round : value => value;
+    const snap = snapEnabled && !event.altKey ? Math.round : value => value;
     return { x: snap(p.x), y: snap(p.y) };
   }
 
@@ -110,6 +116,7 @@ export function setupDrawingTools({ canvas, scene, controls, getCamera, getDesig
     el('array-controls').hidden = editing();
     el('polygon-controls').hidden = el('draw-apply').hidden = !editing();
     el('array-layout').hidden = el('pitch-y-label').hidden = !rect;
+    panel.querySelector('[data-side]').hidden = rect;
     el('pitch-label').textContent = rect ? 'Max X (in)' : 'Spacing (in)';
     el('draw-close').textContent = editing() ? 'Cancel' : 'Done';
     message();
@@ -126,28 +133,28 @@ export function setupDrawingTools({ canvas, scene, controls, getCamera, getDesig
       el('array-material').replaceChildren(...Array.from(material.options, option => option.cloneNode(true)));
       el('array-material').value = material.value;
       el('draw-help').textContent = rect
-        ? 'Drag or click opposite corners. Bars fit evenly within each spacing limit. Esc exits.'
-        : 'Drag or click two ends. Bars start at the first point and stop at the last full spacing. Esc exits.';
+        ? 'Pick opposite corners. Cover runs inward. Bars fit evenly within each spacing limit.'
+        : 'Pick two ends. Left and right follow the drawing direction. Bars stop at the last full spacing.';
     }
     panel.scrollIntoView({ block: 'nearest' });
   }
 
-  function points() {
-    return layoutBars(mode === 'line' ? 'line' : el('array-kind').value, start, end,
-      el('pitch-x').valueAsNumber, mode === 'line' ? undefined : el('pitch-y').valueAsNumber);
+  function currentArray() {
+    return {
+      mode: mode === 'line' ? 'line' : el('array-kind').value, start, end,
+      spacing: el('pitch-x').valueAsNumber,
+      ...readCover(panel, mode === 'line'),
+      ...(mode === 'line' ? {} : { vertical: el('pitch-y').valueAsNumber })
+    };
   }
 
   function place() {
     try {
-      const spec = {
-        mode: mode === 'line' ? 'line' : el('array-kind').value, start, end,
-        spacing: el('pitch-x').valueAsNumber,
-        ...(mode === 'line' ? {} : { vertical: el('pitch-y').valueAsNumber })
-      };
-      const all = points();
+      const spec = currentArray();
+      const size = el('rebar_Vals').value;
+      const all = arrayPoints(spec, size);
       const fresh = skipExisting(all, getDesignModel().reinforcement);
       if (!getSprite()) throw new Error('Wait for the bar texture to load.');
-      const size = el('rebar_Vals').value;
       el('rebar_mat').value = el('array-material').value;
       const batch = fresh.map(p => tools.addRebar(p.x, p.y, size, scene, getSprite(), { addToScene: false }));
       if (batch.some(bar => !bar)) throw new Error('Choose a valid bar size and material.');
@@ -193,11 +200,12 @@ export function setupDrawingTools({ canvas, scene, controls, getCamera, getDesig
           : '<circle r="6" fill="' + (active ? '#ff8c69' : 'white') + '"/>') + '</g>';
       }
     } else if (start && end) {
-      const corners = mode === 'line' ? [start, end] :
-        [start, { x: end.x, y: start.y }, end, { x: start.x, y: end.y }, start];
+      const spec = currentArray();
+      const corners = referenceCorners(spec);
+      if (spec.mode !== 'line') corners.push(start);
       svg = '<polyline points="' + corners.map(xy).join(' ') + '"/>';
       try {
-        const bars = points();
+        const bars = arrayPoints(spec, el('rebar_Vals').value);
         svg += bars.map(p => '<circle transform="translate(' + xy(p) + ')" r="4" fill="#ff8c69"/>').join('');
         message(bars.length + ' centers / end (' + +end.x.toFixed(3) + ', ' + +end.y.toFixed(3) + ') in');
       } catch (error) {
@@ -315,6 +323,7 @@ export function setupDrawingTools({ canvas, scene, controls, getCamera, getDesig
   buttons.forEach(button => button.addEventListener('click', () => open(button.dataset.tool)));
   picker.addEventListener('change', () => chooseShape(picker.selectedIndex));
   el('array-controls').addEventListener('input', draw);
+  el('rebar_Vals').addEventListener('change', draw);
   el('draw-close').addEventListener('click', close);
   el('set-vertex').addEventListener('click', () => changeVertex({
     x: el('vertex-x').valueAsNumber, y: el('vertex-y').valueAsNumber

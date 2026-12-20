@@ -2310,8 +2310,31 @@ button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-v
 #results .analysis-plot-card:has(#pmmDemandPanel:not([hidden])) { grid-column: 1 / -1; height: max(230px, calc(var(--results-height, 500px) - 18px)); }
 .analysis-plot-card:has(#pmmDemandPanel:not([hidden])) .plot-control-row { display: none; }
 #results .analysis-plot-card:has(#mmTablePanel:not([hidden])) { height: max(300px, calc(var(--results-height, 500px) - 18px)); }
-.plot-action-row button, .plot-action-row .export-plot-button { background: var(--orange); color: var(--ui-text); border-color: var(--orange); }
-.plot-action-row button:hover { background: var(--ui-accent-soft); }
+#results .plot-action-row button { background: #fff; color: #29485d; border-color: #cedae3; }
+#results #generateMMButton { background: #12677b; color: #fff; border-color: #12677b; }
+#results .plot-action-row button:hover:enabled { background: #eaf3f6; border-color: #12677b; color: #17495a; }
+#results .analysis-plot-card { container-type: inline-size; min-width: 0; min-height: 354px; }
+#results .analysis-plot-header { padding: 10px 12px; gap: 8px; align-items: center; }
+#results .analysis-plot-header .analysis-eyebrow { color: #486679; }
+#results .plot-action-row { gap: 6px; }
+#results #mmAxialLoad { max-width: 115px; min-width: 0; }
+#mmLoadControls { margin: 0; border-bottom: 1px solid #e3ebef; }
+#mmLoadControls > summary { padding: 9px 14px; color: #176277; font-size: 12px; font-weight: 650; }
+#mmLoadControls > summary:hover { background: #f0f7fa; }
+#mmLoadControls .plot-action-row { padding-top: 0; }
+#mmAxialRange { margin-bottom: 7px; }
+#results .analysis-plot-card:has(#mmLoadControls[open]) { min-height: 560px; }
+#results #mmPlotPanel { min-height: 225px; }
+#results .legend .traces:has(.js-line) .legendpoints { display: none; }
+@container (max-width: 630px) {
+  #results .analysis-plot-header .analysis-eyebrow { display: none; }
+  #results .analysis-plot-header h3 { font-size: 15px; }
+  #results .analysis-plot-header { padding: 8px 10px; }
+  #results .plot-control-row { order: 3; }
+  #results .plot-control-row label { display: flex; align-items: center; gap: 6px; }
+  #results .plot-control-row select { padding: 3px 6px; }
+}
+#results .plot-status:empty, #results .plot-helper-text:empty { display: none; }
 .project-notice[data-kind="success"] { color: var(--ui-text); background: var(--ui-accent-soft); border-color: var(--orange); }
 .project-notice[data-kind="error"] { color: var(--ui-error); background: #fef2f2; border-color: var(--ui-error); }
 .primary-action { color: var(--ui-text); background: var(--orange); }
@@ -2391,8 +2414,6 @@ body[data-inspector-collapsed="true"] #workspaceInspector, body[data-inspector-c
 .array-editor header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 13px; }
 .array-editor header span { font-size: 11px; color: var(--ui-muted); }
 .array-editor .draw-row { margin-top: 6px; }
-#workspaceInspector .array-editor button[data-apply] { background: #253d51; border-color: #253d51; color: white; font-weight: 600; }
-#workspaceInspector .array-editor button[data-apply]:enabled:hover { background: #116b83; }
 #userSelection div:has(> #rebarInfo):has(#rebarData:empty) { display: none; }
 #concGui { container-type: inline-size; }
 body[data-workspace-mode="analysis"] #materialChartInset {
@@ -2423,6 +2444,34 @@ body[data-workspace-mode="analysis"] #materialChartInset {
   .response-canvas { height: 125px; }
   .response-meta { padding: 5px 8px; font-size: 10px; gap: 3px 7px; }
 }
+
+.array-grips {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; touch-action: none; z-index: 2;
+}
+body[data-drawing] .array-grips, body[data-workspace-mode="analysis"] .array-grips { display: none; }
+.array-grips .reference { fill: none; stroke: #12677b; stroke-width: 1.8; stroke-dasharray: 7 5; }
+.array-grips rect { fill: white; stroke: #12677b; stroke-width: 2; }
+.array-grips .grip-hit { fill: transparent; pointer-events: all; cursor: grab; touch-action: none; }
+.array-grips g:hover rect { fill: #ffdfd1; }
+.array-grips.dragging { cursor: grabbing; }
+.array-grips.invalid .reference { stroke: #b42318; }
+.array-grips .grip-preview { fill: #ff9168; stroke: #712c14; }
+.grip-hint {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 14;
+  padding: 7px 12px; border-radius: 6px; background: #18354b; color: #fff; font-size: 13px;
+  font-variant-numeric: tabular-nums; pointer-events: none; width: -moz-max-content; width: max-content; max-width: 90%;
+}
+.array-grips.invalid + .grip-hint { background: #982f20; }
+.draw-panel .cover-row { margin-top: 7px; }
+.draw-panel .cover-row label:last-child { flex: 1.35; }
+.draw-panel [data-guide] { font-size: 11px; }
+@media (pointer: coarse) {
+  .array-grips .grip-hit { r: 18px; }
+  .array-grips rect { stroke-width: 3; }
+}
+[data-compact] .grip-hint { top: 66px; }
+[data-compact] #phoneTools { z-index: 3; }
 
 /* Selection is orange; response fields retain their red/blue engineering scale. */
 ::-moz-selection {
@@ -2731,7 +2780,9 @@ body[data-compact] #concGui #materialChartInset {
 [data-compact] #results :is(input[type=number],select) { font-size: 16px; }
 [data-compact] #results #pmmPlotPanel { display: flex; flex-direction: column; justify-content: center; }
 [data-compact] #results #pmPlot { max-height: 130vw; width: 100%; min-width: 0; flex: 0 1 100%; }
-[data-compact] #results .analysis-plot-card:has(#mmPlotPanel:not([hidden])) { min-height: 615px; }
+[data-compact] #results .analysis-plot-card:has(#mmLoadControls[open]) { min-height: 630px; }
+[data-compact] #mmLoadControls > summary { padding-block: 14px; }
+[data-compact] #results .plot-control-row label { display: grid; gap: 3px; }
 [data-compact] #sectionResponseControl :is(legend,small) { display: none; }
 [data-compact] #sectionResponseControl { padding: 4px; gap: 4px; min-width: 0; }
 [data-compact] #sectionResponseControl label span { padding: 11px 3px; font-size: 11px; }

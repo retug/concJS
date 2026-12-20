@@ -55,3 +55,14 @@ test('MM plots preserve M2/M3 aliases when a saved result uses demand-axis names
   const slice = createMM3DTraces(aliased);
   assert.deepEqual([slice[0].x[0], slice[0].y[0]], [12, -8]);
 });
+
+test('single load M-M uses the same dashed nominal and solid design convention as PMM, without filling gaps', () => {
+  const [nominal, design] = createMM2DTraces(result, { single: true });
+  assert.equal(nominal.line.dash, 'dash');
+  assert.equal(design.line.dash, 'solid');
+  assert.equal(design.fill, 'none');
+  assert.notEqual(nominal.line.color, design.line.color);
+  const closed = { ...result, points: [result.points[0], result.points[2], { ...result.points[0], angle: 360 }] };
+  assert.equal(createMM2DTraces(closed, { single: true })[1].fill, 'toself');
+  assert.equal(createMM2DTraces(closed)[1].fill, 'none');
+});
