@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const GOOGLE_TAG_ID = 'G-QHHKT2DQKV';
-const BUNDLE_TAG = `<script defer src="{% static 'concgui/concgui.bundle.js' %}"></script>`;
+const BUNDLE_TAG = `<script defer src="{% static 'concgui/concgui.bundle.js' %}?v={{ concrete_build }}"></script>`;
 
 export function convertIndexToDjangoTemplate(source) {
   let html = source.replace(/\r\n/g, '\n').trimStart();
@@ -14,7 +14,7 @@ export function convertIndexToDjangoTemplate(source) {
   );
   html = html.replace(
     /href="\/static\/css\/tailwind\.css(?:\?[^\"]*)?"/,
-    `href="{% static 'css/tailwind.css' %}?v=1.0.0"`
+    `href="{% static 'css/tailwind.css' %}?v={{ concrete_build }}"`
   );
   html = html.replace(
     /gtag\(\s*['"]config['"]\s*,\s*['"]G-QHHKT2DQKV['"]\s*(?:,\s*\{[\s\S]*?\})?\s*\);/,
@@ -31,6 +31,7 @@ export function convertIndexToDjangoTemplate(source) {
     'href="https://re-tug.com/api/revit/download/" target="_blank" rel="noopener">Download MSI',
     'href="/api/revit/download/" target="_blank" rel="noopener">{% if user.is_authenticated %}Download MSI{% else %}Sign in to download MSI{% endif %}'
   );
+  html = html.replaceAll('<span data-connector-release></span>', 'v{{ revit_version }}');
   validateDeploymentTemplate(html);
   return `${html.trimEnd()}\n`;
 }

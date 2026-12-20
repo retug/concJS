@@ -55,11 +55,14 @@ export function setupMobileWorkspace({ compact, openPanel, collapse, resizePlots
       ${action('phoneFit', 'Fit', 'fit')}
       ${action('phoneAll', 'Select all', 'all')}
       <button type="button" id="phoneMulti" aria-pressed="false">Multi-select</button>
+      <button type="button" id="quickDelete" aria-label="Delete selected objects" title="Delete selected objects" disabled>
+        <svg width="18" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>
+      </button>
     </div>`);
   byId('inspectorFooter').insertAdjacentHTML('beforeend', `
     <button type="button" class="phone-only" id="phoneDraw">Draw on canvas</button>`);
   byId('commands').insertAdjacentHTML('beforeend', `
-    <button type="button" class="phone-only" id="phoneDelete">Delete</button>`);
+    <button type="button" id="phoneDelete" aria-label="Delete selected objects">Delete</button>`);
 
   const file = byId('phoneFile');
   const menu = byId('workflowTabs');
@@ -128,11 +131,11 @@ export function setupMobileWorkspace({ compact, openPanel, collapse, resizePlots
     const total = counters.reduce((n, c) => n + Number(c.textContent), 0);
     badge.hidden = !total;
     badge.textContent = total;
-    byId('phoneDelete').disabled = !total;
+    byId('quickDelete').disabled = byId('phoneDelete').disabled = !total;
   };
   new MutationObserver(updateSelection).observe(counters[0].parentNode, { childList: true, subtree: true, characterData: true });
   updateSelection();
-  byId('phoneDelete').onclick = () => {
+  byId('quickDelete').onclick = byId('phoneDelete').onclick = () => {
     if (confirm('Delete the selected elements?')) remove();
   };
   byId('phoneFit').onclick = fit;

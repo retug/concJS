@@ -183,6 +183,7 @@ export function resetProjectSelections() {
     allSelectedPnts = [];
     allSelectedRebar = [];
     allSelectedConc = [];
+    document.dispatchEvent(new CustomEvent('polygons:selection', { detail: [] }));
     document.getElementById("pointData")?.replaceChildren();
     document.getElementById("rebarData")?.replaceChildren();
     document.getElementById("concData")?.replaceChildren();
@@ -394,10 +395,12 @@ export function setupMouseInteractions(threeJSDiv) {
         const material = hit?.materialData ?? hit?.userData?.concShape?.material;
         if (material) updateStressStrainChart(material);
         if (hit?.isRebar) showSelectionView(document.getElementById('Rebar'));
-        else if (hit && document.body.hasAttribute('data-compact')) {
+        else if (hit) {
             showSelectionView(document.getElementById(hit.isMesh ? 'Conc' : 'Points'));
         }
-        if (hit?.arraySpec) document.querySelector('#arrayEditors form')?.scrollIntoView({ block: 'nearest' });
+        if (hit && !document.body.hasAttribute('data-compact')) {
+            document.getElementById('userSelection').scrollIntoView({ block: 'nearest' });
+        }
     }
 
     function selectBars(bars) {
@@ -619,6 +622,7 @@ export function setupMouseInteractions(threeJSDiv) {
         document.getElementById("pointsSelected").innerText = allSelectedPnts.length;
         document.getElementById("rebarSelected").innerText = allSelectedRebar.length;
         document.getElementById("concSelected").innerText = allSelectedConc.length;
+        document.dispatchEvent(new CustomEvent('polygons:selection', { detail: allSelectedConc }));
 
     }
 
@@ -856,6 +860,7 @@ export function addHoleToShape(selectedConcShape, allSelectedPnts) {
     // ✅ Generate and add the updated shape to the scene
     if (selectedConcShape[0].mesh) {
         selectedConcShape[0].mesh.material.color.set(SELECTION_COLOR);
+        document.dispatchEvent(new Event('arrays:refresh'));
         scene.add(selectedConcShape[0].mesh);
     } else {
         console.error("Failed to generate updated concrete mesh.");
@@ -872,7 +877,6 @@ export function getAllSelectedConcShape() {
 }
 
 export function getAllSelectedRebar() {
-    console.log("🔹 Returning all selected rebar:", allSelectedRebar);
     return allSelectedRebar; // ✅ Ensure this function is defined and exported
 }
 

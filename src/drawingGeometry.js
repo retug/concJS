@@ -16,8 +16,10 @@ export function layoutBars(mode, a, b, spacing, vertical = spacing) {
     throw new Error(line ? 'Extend the line by at least one spacing.' : 'Pick opposite corners of a rectangle.');
   }
   // Lines keep the exact pitch. Rectangles include all corners and divide each side evenly.
-  const nx = line ? Math.floor((length + EPS) / spacing) : Math.ceil(Math.abs(dx) / spacing);
-  const ny = line ? 0 : Math.ceil(Math.abs(dy) / vertical);
+  // A pitch calculated from a requested count may divide to 3.0000000000000004.
+  const divisions = (length, pitch) => Math.max(1, Math.ceil(Math.abs(length) / pitch - 1e-10));
+  const nx = line ? Math.floor((length + EPS) / spacing) : divisions(dx, spacing);
+  const ny = line ? 0 : divisions(dy, vertical);
   const count = line ? nx + 1 : mode === 'grid' ? (nx + 1) * (ny + 1) : 2 * (nx + ny);
   if (count > LIMIT) throw new Error('More than 2,000 bars. Increase spacing or shorten the array.');
   const points = [];

@@ -6,6 +6,8 @@ import { ConcShape } from './concShape.js'; // Adjust path as needed
 import * as THREE from 'three';
 import { DEFAULT_PLATED_CORE_STEEL_NAME, defaultMaterials } from "./materials.js";
 import { resizeThreeJsScene, setupDragAndAnalyze } from "./threeJSscenefunctions.js";
+import { arrayPoints, roundedPath, templateArrays } from './rebarArrays.js';
+import { skipExisting } from './drawingGeometry.js';
 import { addRebar, rebarDia } from './threeJSscenefunctions.js';
 
 
@@ -72,6 +74,11 @@ export function toggleShapeButtons() {
     const barbellButton = document.getElementById("barbellButton");
     const platedCoreButton = document.getElementById("platedCoreButton");
 
+    const layout = document.getElementById('templateLayout');
+    layout.onchange = () => {
+      document.getElementById('templateCountRow').hidden = layout.value !== 'count';
+      document.getElementById('templatePitchRow').hidden = layout.value !== 'spacing';
+    };
     const activate = activeButton => {
       for (const button of [rectangleButton, barbellButton, platedCoreButton]) {
         button?.classList.toggle("active", button === activeButton);
@@ -122,49 +129,6 @@ export function createRectangleShape(length, width) {
     ];
 }
 
-//Function to Create Barbell
-function createCurvedRectangleShape(length, width) {
-    const curvedRectangleShape = new THREE.Shape();
-  
-    // Calculate radii and offsets
-    const radius = length / 2;
-    const halfWidth = width / 2;
-  
-    // Start path at the bottom-left corner of the left arc
-    curvedRectangleShape.moveTo(-radius, -halfWidth);
-    const centerX = length / 2 - width / 2;
-  
-    // Draw the left arc
-    curvedRectangleShape.absarc(
-      -centerX,
-      0,
-      width / 2,
-      Math.PI / 2,
-      -Math.PI / 2,
-      false
-    );
-  
-    // Draw the top line
-    curvedRectangleShape.lineTo(centerX, -halfWidth);
-  
-    // Draw the right arc
-    curvedRectangleShape.absarc(
-      centerX,
-      0,
-      width / 2,
-      -Math.PI / 2,
-      Math.PI / 2,
-      false
-    );
-  
-    // Draw the bottom line
-    curvedRectangleShape.lineTo(centerX, halfWidth);
-    // Automatically close the path
-    curvedRectangleShape.closePath();
-    console.log(curvedRectangleShape)
-    return curvedRectangleShape;
-  }
-
 export function addShapeToScene(scene, sprite) { 
     const activeShape = getActiveShape();
     if (!activeShape) {
@@ -201,11 +165,9 @@ export function addShapeToScene(scene, sprite) {
         });
     }
 
-    const segmentCount = parseInt(document.getElementById('rebar_quantity').value);
-    if (isNaN(segmentCount) || segmentCount < 1) {
-        console.warn('Invalid rebar quantity');
-        return;
-    }
+    const segmentCount = document.getElementById('rebar_quantity').valueAsNumber;
+    const pitch = document.getElementById('templatePitch').valueAsNumber;
+    const usePitch = document.getElementById('templateLayout').value === 'spacing';
 
     const materialNameRebar = document.getElementById("rebar_mat").value;
     const selectedMaterialRebar = defaultMaterials.find(material => material.name === materialNameRebar);
@@ -214,47 +176,31 @@ export function addShapeToScene(scene, sprite) {
         return;
     }
 
-    let rebarOffset = parseFloat(document.getElementById('rebar_offset').value);
-    if (isNaN(rebarOffset) || rebarOffset < 0) {
-        console.warn('Invalid rebar offset, using default value 2 inches.');
-        rebarOffset = 2;
+    const cover = document.getElementById('rebar_offset').valueAsNumber;
+    const size = Number(document.getElementById('rebar').value);
+    if (!rebarDia[size]) throw new Error('Select a bar size.');
+    const rounded = activeShape === 'barbell';
+    const w = rounded ? length : width, h = rounded ? width : length;
+    const start = { x: xOffset - w / 2, y: yOffset - h / 2 };
+    const end = { x: xOffset + w / 2, y: yOffset + h / 2 };
+    const specs = templateArrays(start, end, cover, rounded, segmentCount, usePitch ? pitch : null);
+    const occupied = scene.children.filter(o => o.isRebar);
+    const batch = [];
+    for (const spec of specs) {
+      const points = skipExisting(arrayPoints(spec, size), [...occupied, ...batch]);
+      for (const p of points) {
+        const bar = addRebar(p.x, p.y, size, scene, sprite, { material: selectedMaterialRebar, addToScene: false });
+        bar.arraySpec = spec;
+        batch.push(bar);
+      }
     }
-
-    const rebarSize = parseFloat(document.getElementById('rebar').value);
-    const rebarDiameter = rebarDia[rebarSize];
-    if (!rebarDiameter) {
-        console.error("Invalid rebar size:", rebarSize);
-        return;
-    }
-
-    // ✅ Get X and Y offsets from the input fields
-    let concShape;
-    
-    if (activeShape === 'rectangle') {
-        const points = createRectangleShape(length, width);
-        // ✅ Apply X and Y offsets to the base points
-        const translatedPoints = points.map(p => new THREE.Vector2(p.x + xOffset, p.y + yOffset));
-        concShape = new ConcShape(translatedPoints, selectedMaterialConc);
-    } else if (activeShape === 'barbell') {
-        const barbellShape = createCurvedRectangleShape(length, width);
-        console.log(barbellShape)
-        const originalPoints = barbellShape.getPoints();
-        const translatedPoints = originalPoints.map(p => new THREE.Vector2(p.x + xOffset, p.y + yOffset));
-        const translatedShape = new THREE.Shape(translatedPoints);
-        concShape = new ConcShape(translatedShape, selectedMaterialConc);
-    } else {
-        console.warn('Only rectangle and barbell shapes are currently implemented');
-        return;
-    }
-
+    if (!batch.length) throw new Error('All bar centers are occupied. Choose a different location.');
+    const polygon = rounded ? roundedPath(start, end).outline :
+      createRectangleShape(length, width).slice(0, -1).map(p => ({ x: p.x + xOffset, y: p.y + yOffset }));
+    const concShape = new ConcShape(polygon.map(p => new THREE.Vector2(p.x, p.y)), selectedMaterialConc);
     concShape.generateMesh();
     scene.add(concShape.mesh);
-    
-    if (activeShape === 'barbell') {
-        addEvenlySpacedPointswithOffset(concShape.baseshape, segmentCount, rebarOffset, scene, sprite, rebarSize);
-    } else {
-        addEvenlySpacedPointsAlongCurve(concShape.baseshape, segmentCount, rebarOffset, scene, sprite, rebarSize);
-    }
+    for (const bar of batch) scene.add(bar);
     return [concShape];
 }
 
@@ -294,161 +240,3 @@ export function addPlatedConcreteCore(scene, options) {
     ];
     return shapes;
 }
-
-
-
-
-// Function to create evenly spaced rebar points around the shape
-//Use this function with Bar Bells
-export function addEvenlySpacedPointswithOffset(shape, segmentCount, offset = 0, scene, sprite, rebarSize) {
-    if (!shape || !sprite) {
-        console.error("Invalid shape or texture (sprite) missing.");
-        return;
-    }
-
-    const path = new THREE.Path(shape.getPoints());
-    console.log("Path points:", path);
-
-    const totalLength = path.getLength();
-    const segmentLength = totalLength / segmentCount;
-    const points = [];
-
-    for (let i = 0; i <= segmentCount-1; i++) {
-        const u = (i) / segmentCount;
-        const point = path.getPointAt(u);
-
-        if (!point) continue;  // Ensure point exists
-
-        // Compute normal at the point for offsetting
-        const tangent = path.getTangentAt(u);
-        const normal = new THREE.Vector2(-tangent.y, tangent.x).normalize();
-
-        // Offset the point
-        const offsetPoint = new THREE.Vector2(
-            point.x + normal.x * offset,
-            point.y + normal.y * offset
-        );
-
-        points.push(offsetPoint);
-
-        // Add rebar at the computed point
-        addRebar(offsetPoint.x, offsetPoint.y, rebarSize, scene, sprite);
-    }
-
-    console.log("Rebar points added:", points);
-}
-
-// Function to create evenly spaced rebar points along an offset contour
-//Use this function with Rectangles and Squares.
-export function addEvenlySpacedPointsAlongCurve(baseShape, segmentCount, offset, scene, sprite, rebarSize) {
-    if (!baseShape || !(baseShape instanceof THREE.Shape) || !sprite) {
-        console.error("Invalid shape or missing texture (sprite). ");
-        return;
-    }
-
-    // Offset the shape
-    const offsetShape = OffsetContour(offset, baseShape);
-    if (!offsetShape) {
-        console.error("Failed to generate offset shape.");
-        return;
-    }
-
-    const curves = offsetShape.curves;
-    const curveLengths = curves.map(c => c.getLength());
-    const totalLength = curveLengths.reduce((a, b) => a + b, 0);
-    const totalSpaces = segmentCount;
-
-    // Step 1: Allocate spaces (gaps between rebars) based on curve length
-    let rawSpaceAlloc = curveLengths.map(len => (len / totalLength) * totalSpaces);
-    let spacesPerCurve = rawSpaceAlloc.map(x => Math.floor(x));
-    let allocated = spacesPerCurve.reduce((a, b) => a + b, 0);
-
-    // Step 2: Distribute remaining spaces by highest decimal remainder
-    let remaining = totalSpaces - allocated;
-    let remainders = rawSpaceAlloc.map((x, i) => ({ i, frac: x - spacesPerCurve[i] }));
-    remainders.sort((a, b) => b.frac - a.frac);
-    for (let i = 0; i < remaining; i++) {
-        spacesPerCurve[remainders[i].i]++;
-    }
-
-    // Step 3: Place rebar points along each curve
-    const points = [];
-
-    for (let i = 0; i < curves.length; i++) {
-        const curve = curves[i];
-        const numSpaces = spacesPerCurve[i];
-        const numPoints = numSpaces; // one point per space (no endpoint duplication)
-
-        for (let j = 0; j < numPoints; j++) {
-            const t = j / numSpaces;
-            const point = curve.getPoint(t);
-            if (!point) continue;
-
-            // Optional: avoid duplicates
-            if (points.length > 0) {
-                const last = points[points.length - 1];
-                if (last.distanceTo(point) < 0.001) continue;
-            }
-
-            points.push(point);
-            addRebar(point.x, point.y, rebarSize, scene, sprite);
-        }
-    }
-
-    console.log("Rebar points added to offset curve:", points);
-}
-
-
-//Given a shape, create the offset shape. Useful for Squares and Rectangles and Generating evenly
-//spaced rebar across the cross section
-function OffsetContour(offset, shape) {
-    let points = shape.getPoints().slice(0, -1); // Exclude the last point
-    console.log("your base object points are", points)
-    let result = [];
-    offset = new THREE.BufferAttribute(new Float32Array([offset, 0, 0]), 3);
-
-    for (let i = 0; i < points.length; i++) {
-        let v1 = new THREE.Vector2().subVectors(points[i - 1 < 0 ? points.length - 1 : i - 1], points[i]);
-        let v2 = new THREE.Vector2().subVectors(points[i + 1 == points.length ? 0 : i + 1], points[i]);
-        let angle = v2.angle() - v1.angle();
-        let halfAngle = angle * 0.5;
-  
-        let hA = halfAngle;
-        let tA = v2.angle() + Math.PI * 0.5;
-  
-        let shift = Math.tan(hA - Math.PI * 0.5);
-        let shiftMatrix = new THREE.Matrix4().set(
-               1, 0, 0, 0, 
-          -shift, 1, 0, 0,
-               0, 0, 1, 0,
-               0, 0, 0, 1
-        );
-  
-  
-        let tempAngle = tA;
-        let rotationMatrix = new THREE.Matrix4().set(
-          Math.cos(tempAngle), -Math.sin(tempAngle), 0, 0,
-          Math.sin(tempAngle),  Math.cos(tempAngle), 0, 0,
-                            0,                    0, 1, 0,
-                            0,                    0, 0, 1
-        );
-  
-        let translationMatrix = new THREE.Matrix4().set(
-          1, 0, 0, points[i].x,
-          0, 1, 0, points[i].y,
-          0, 0, 1, 0,
-          0, 0, 0, 1,
-        );
-  
-        let cloneOffset = offset.clone();
-
-        cloneOffset.applyMatrix4(shiftMatrix);
-        cloneOffset.applyMatrix4(rotationMatrix);
-        cloneOffset.applyMatrix4(translationMatrix);
-
-        result.push(new THREE.Vector2(cloneOffset.getX(0), cloneOffset.getY(0)));
-      }
-      result.push(result[0].clone()); // Ensure the shape is closed
-      return new THREE.Shape(result); //Returns an offset shape
-}
-

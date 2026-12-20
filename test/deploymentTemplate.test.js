@@ -16,7 +16,9 @@ test('Django deployment template keeps production integrations and current app U
   assert.match(template, /id="saveProjectModal"/);
   assert.match(template, /id="importProjectModal"/);
   assert.match(template, /id="aboutModal"[^>]+role="dialog"/);
-  assert.match(template, /v1\.0\.0/);
+  assert.match(template, /class="about-modal-version"/);
+  assert.equal(template.split('v{{ revit_version }}').length - 1, 2);
+  assert.doesNotMatch(template, /class="about-modal-version">v1\.0\.0/);
   assert.match(template, /class="project-modal-card about-modal-card"/);
   assert.doesNotMatch(template, /V0\.0\.0/);
   assert.doesNotMatch(template, /\/src\/main\.js|\/vite\.svg/);

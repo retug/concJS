@@ -28,8 +28,62 @@ export function centerPath(spec, size) {
   return [{ x: start.x + x, y: start.y + y }, { x: end.x - x, y: end.y - y }];
 }
 
+// Rounded piers use the same cover, grips, persistence and selection as rectangles.
+// The pitch is measured along two straight runs and two semicircular caps.
+export function roundedPath(a, b) {
+  const w = Math.abs(b.x - a.x), h = Math.abs(b.y - a.y);
+  const r = Math.min(w, h) / 2, run = Math.abs(w - h);
+  const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
+  const half = run + Math.PI * r;
+  function at(s) {
+    const sign = s >= half ? -1 : 1;
+    if (sign < 0) s -= half;
+    const angle = (s - run) / r;
+    const u = sign * (s <= run ? s - run / 2 : run / 2 + r * Math.sin(angle));
+    const v = sign * (s <= run ? -r : -r * Math.cos(angle));
+    return w >= h ? { x: x + u, y: y + v } : { x: x - v, y: y + u };
+  }
+  const outline = [];
+  for (const start of [0, half]) {
+    if (run > 0) outline.push(at(start));
+    for (let i = 0; i < 24; i++) outline.push(at(start + run + Math.PI * r * i / 24));
+  }
+  return { length: half * 2, at, outline };
+}
+
+export function templateArrays(start, end, cover, rounded, count, pitch) {
+  const spec = { start, end, cover, reference: 'center', mode: rounded ? 'rounded' : 'perimeter' };
+  const [a, b] = centerPath(spec);
+  if (pitch != null) return [{ ...spec, spacing: pitch, ...(rounded ? {} : { vertical: pitch }) }];
+  if (!Number.isInteger(count) || count < 4 || count > 2000) {
+    throw new Error('Choose 4–2,000 perimeter bars or use maximum spacing.');
+  }
+  if (rounded) return [{ ...spec, spacing: roundedPath(a, b).length / count }];
+  const w = Math.abs(b.x - a.x), h = Math.abs(b.y - a.y);
+  const half = Math.floor(count / 2);
+  const nx = Math.max(1, Math.min(half - 1, Math.round(half * w / (w + h))));
+  const ny = half - nx;
+  if (count % 2 === 0) return [{ ...spec, spacing: w / nx, vertical: h / ny }];
+  // An odd count needs unequal opposing edges. Use directed line arrays,
+  // putting the extra interval on a long edge. Shared corners are placed once.
+  const corners = referenceCorners({ start: a, end: b });
+  const intervals = [nx + Number(w >= h), ny + Number(w < h), nx, ny];
+  return corners.map((p, i) => {
+    const q = corners[(i + 1) % 4];
+    const shift = v => ({ x: v.x + Math.sign(q.y - p.y) * cover, y: v.y - Math.sign(q.x - p.x) * cover });
+    return { ...spec, mode: 'line', start: shift(p), end: shift(q), spacing: (i % 2 ? h : w) / intervals[i] };
+  });
+}
+
 export function arrayPoints(spec, size) {
   const [a, b] = centerPath(spec, size);
+  if (spec.mode === 'rounded') {
+    const path = roundedPath(a, b);
+    const count = Math.max(4, Math.ceil(path.length / spec.spacing - 1e-10));
+    if (!Number.isFinite(spec.spacing) || spec.spacing < 0.001 || !Number.isFinite(count) || count > 2000)
+      throw new Error('Check the rounded array dimensions and spacing (up to 2,000 bars).');
+    return Array.from({ length: count }, (_, i) => path.at(i * path.length / count));
+  }
   return layoutBars(spec.mode, a, b, spec.spacing, spec.vertical);
 }
 
@@ -70,12 +124,13 @@ export function closestArrayBar(bars, point, tolerance) {
     if (!spec || seen.has(spec) || bar.visible === false) continue;
     seen.add(spec);
     const [start, end] = centerPath(spec, bar.rebarSize);
-    const paths = [referenceCorners(spec)];
+    const outline = s => s.mode === 'rounded' ? roundedPath(s.start, s.end).outline : referenceCorners(s);
+    const paths = [outline(spec)];
     if (start.x !== spec.start.x || start.y !== spec.start.y) {
-      paths.push(referenceCorners({ ...spec, start, end }));
+      paths.push(outline({ ...spec, start, end }));
     }
     for (const path of paths) {
-      if (path.length === 4) path.push(path[0]);
+      if (path.length > 2) path.push(path[0]);
       for (let i = 1; i < path.length; i++) {
         const a = path[i - 1], b = path[i];
         const dx = b.x - a.x, dy = b.y - a.y;
@@ -129,11 +184,11 @@ export function normalizeArrays(value, records, errors) {
   for (const [index, raw] of value.entries()) {
     try {
       const { mode, spacing, vertical, members } = raw;
-      if (!['line', 'grid', 'perimeter'].includes(mode) || !Array.isArray(members) || !members.length) {
+      if (!['line', 'grid', 'perimeter', 'rounded'].includes(mode) || !Array.isArray(members) || !members.length) {
         throw new Error('Missing layout or members.');
       }
       const spec = { mode, start: point(raw.start), end: point(raw.end), spacing };
-      if (mode !== 'line') {
+      if (mode !== 'line' && mode !== 'rounded') {
         if (!Number.isFinite(vertical)) throw new Error('Missing vertical spacing.');
         spec.vertical = vertical;
       }

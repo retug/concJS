@@ -4,7 +4,7 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="shortcut icon" type="image/png" href="{% static 'logo/favicon.ico' %}">
-    <link rel="stylesheet" href="{% static 'css/tailwind.css' %}?v=1.0.0">
+    <link rel="stylesheet" href="{% static 'css/tailwind.css' %}?v={{ concrete_build }}">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Generate axial-moment (PMM) interaction diagrams for custom concrete shapes using ACI 318-19 or 318-25. Ideal for structural engineers.">
     <meta name="keywords" content="structural engineering, concrete calculator, pmm diagram, aci 318-19, aci 318-25, axial moment interaction">
@@ -273,7 +273,7 @@
       <form method="dialog" class="project-modal-card about-modal-card" style="width:100%;overflow:auto">
         <header class="about-modal-header">
           <div>
-            <p class="about-modal-kicker">CONCRETEDESIGNTOOL · V1.3.0</p>
+            <p class="about-modal-kicker">CONCRETEDESIGNTOOL v{{ revit_version }}</p>
             <h2 id="revitConnectorTitle">Revit 2027 connector</h2>
             <p class="project-modal-intro">Move or resize plan details in concreteJS. Add new bars as detail items or full-height 3D rebar across walls and columns.</p>
           </div>
@@ -301,7 +301,7 @@
             <h2 id="aboutModalTitle">Concrete Design Tool</h2>
             <p id="aboutModalIntro" class="project-modal-intro">Section analysis, verification examples, and practical design exploration.</p>
           </div>
-          <span class="about-modal-version">v1.0.0</span>
+          <span class="about-modal-version"></span>
           <button class="project-modal-close" type="button" aria-label="Close About dialog" onclick="document.getElementById('aboutModal').classList.add('hidden'); document.getElementById('aboutModal').setAttribute('aria-hidden', 'true')">&times;</button>
         </header>
 
@@ -320,10 +320,10 @@
 
           <section class="about-modal-section">
             <p class="about-modal-section-label"><span>03</span> Selection &amp; CAD</p>
-            <p><kbd>Ctrl</kbd> adds to the current selection.</p>
+            <p><kbd>Ctrl</kbd> adds to the selection. Drag polygon grips to reshape. Use Filter or Apply to all for batch edits. Move and Copy accept two points or offsets.</p>
             <ul class="about-modal-shortcuts">
               <li><strong>Move</strong><span><kbd>M</kbd> + <kbd>V</kbd></span></li>
-              <li><strong>Replicate</strong><span><kbd>C</kbd> + <kbd>C</kbd></span></li>
+              <li><strong>Copy</strong><span><kbd>C</kbd> + <kbd>C</kbd></span></li>
             </ul>
           </section>
 
@@ -335,7 +335,7 @@
         </div>
 
         <section class="about-modal-section about-revit">
-          <p class="about-modal-section-label"><span>05</span> Revit connector</p>
+          <p class="about-modal-section-label"><span>05</span> Revit connector v{{ revit_version }}</p>
           <p>Send your reinforcement layout back to Revit. Open a section from Revit, edit the bars here, then choose <strong>Send back to Revit</strong>. In the original plan, use <strong>Receive bars</strong> to review new bars and changes to detail positions and sizes. Analysis plots and capacity results stay in Concrete Design.</p>
           <button type="button" class="about-modal-link" onclick="document.querySelector('#aboutModal .project-modal-close').click(); document.getElementById('revitConnector').showModal()">Open Revit connector <span aria-hidden="true">→</span></button>
         </section>
@@ -517,10 +517,15 @@
               <option value="18">#18</option>
             </select>
           </div>
-          <!-- Rebar Quantity Input -->
-          <div class="col-span-2">
+          <label class="col-span-2">Perimeter array
+            <select id="templateLayout"><option value="count">Bar count</option><option value="spacing">Maximum spacing</option></select>
+          </label>
+          <label class="col-span-2" id="templatePitchRow" hidden>Max spacing (in)
+            <input id="templatePitch" type="number" min="0.001" step="any" value="6">
+          </label>
+          <div class="col-span-2" id="templateCountRow">
             <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="rebar_quantity">
-              Rebar Quantity
+              Bar count
             </label>
             <input
               class="appearance-none block w-full bg-gray-200 text-gray-700 border rounded py-1 px-4 leading-tight focus:outline-none focus:bg-white"
@@ -529,10 +534,10 @@
               id="rebar_quantity"
               placeholder="Quantity"
               required
-              value="8"  
-              min="1"
+              value="8"
+              min="4"
+              max="2000"
               step="1"
-              required
             />
           </div>
           <!-- Rebar Mat & Offset Inputs -->
@@ -550,7 +555,7 @@
 
           <div class="col-span-2">
             <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="rebar_offset">
-              Rebar Offset (in)
+              Offset to bar center (in)
             </label>
             <input
               type="number"
@@ -645,7 +650,7 @@
         </table>
       </div>
     </div>
-    <script defer src="{% static 'concgui/concgui.bundle.js' %}"></script>
+    <script defer src="{% static 'concgui/concgui.bundle.js' %}?v={{ concrete_build }}"></script>
     <script type="text/javascript" src="https://cookieconsent.popupsmart.com/src/js/popper.js"></script><script> window.start.init({Palette:"palette2",Mode:"floating right",Theme:"edgeless",Message:"This website uses cookies. In addition, if you use this website for engineering calculations, you must read the disclaimer.",ButtonText:"Accept",LinkText:"Disclaimer",Location:"https://www.re-tug.com/disclaimer",Time:"1",})</script>
   </body>
 </html>

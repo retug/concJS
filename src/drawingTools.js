@@ -1,3 +1,5 @@
+import { setupCAD } from './CADfunctions.js';
+import { setupSelectionTools } from './selectionTools.js';
 import * as THREE from 'three';
 import { arrayPoints, referenceCorners } from './rebarArrays.js';
 import { coverControls, readCover } from './arrayInspector.js';
@@ -64,7 +66,10 @@ export function setupDrawingTools({ canvas, scene, controls, getCamera, getDesig
     return { x: (1 + v.x) * canvas.clientWidth / 2, y: (1 - v.y) * canvas.clientHeight / 2 };
   }
 
-  setupArrayGrips({ canvas, controls, project, position });
+  const context = { canvas, controls, project, position, scene, getSprite, tools, selectBars };
+  setupArrayGrips(context);
+  setupCAD(context);
+  setupSelectionTools(context);
 
   function position(event, snapEnabled = el('draw-snap').checked) {
     const rect = canvas.getBoundingClientRect();
@@ -332,6 +337,7 @@ export function setupDrawingTools({ canvas, scene, controls, getCamera, getDesig
   el('draw-apply').addEventListener('click', () => {
     try {
       applyPolygon(shape, rings);
+      document.dispatchEvent(new Event('arrays:refresh'));
       close();
     } catch (error) {
       message(error.message, true);
@@ -344,7 +350,7 @@ export function setupDrawingTools({ canvas, scene, controls, getCamera, getDesig
     if (['Escape', 'Delete', 'c', 'v', 'm'].includes(event.key)) event.stopPropagation();
   }, true);
   document.addEventListener('click', event => {
-    if (!mode || !event.target.closest('#sendToRevit, #saveProjectButton, #generatePMM-button, #addShapestoScene, #addPointBtn, #addPolyBtn, #addHoleBtn, #addRebarBtn, #moveBtn, #replicateBtn, [data-inspector-tab]')) return;
+    if (!mode || !event.target.closest('#sendToRevit, #saveProjectButton, #generatePMM-button, #addShapestoScene, #addPointBtn, #addPolyBtn, #addHoleBtn, #addRebarBtn, #moveBtn, #replicateBtn, #phoneDelete, #selection-actions button, [data-inspector-tab]')) return;
     if (dirty) {
       event.stopImmediatePropagation();
       message('Apply or cancel your polygon edits first.', true);

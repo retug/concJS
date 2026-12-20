@@ -1,4 +1,5 @@
 import './style.css';
+import appPackage from '../package.json';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import { toggleMaterialsAndShapesDiv, toggleShapeButtons, getActiveShape, createRectangleShape, addShapeToScene } from './materialsandShapes.js';
@@ -17,7 +18,6 @@ import './workspace.css';
 import { setupDrawingTools } from './drawingTools.js';
 import './selectionPolish.css';
 import * as SceneFunctions from './threeJSscenefunctions.js';
-import { setupReplicateShortcut, setupMoveShortcut } from './CADfunctions.js';
 import { CompositeConcShape } from './compositeShapeAnalysis.js';
 import {
   initializeProjectPersistence,
@@ -448,23 +448,7 @@ function loadTexture(url) {
 }
 
 async function initScene() {
-  try {
-    // sprite = await loadTexture('/static/disc.png'); // Wait for texture to load
-    //FOR DEPLOYMENT UPDATE THIS LINE
-    sprite = await loadTexture(discTextureUrl);
-
-      console.log("Sprite texture loaded, adding rebar...");
-      // ✅ NOW we can safely call this
-      setupReplicateShortcut(sprite);
-      setupMoveShortcut(); // ⬅️ Add this line to bind the "m" + "v" shortcut
-
-
-
-      // addRebar(5, 10, '18', scene, sprite); // Now, sprite is guaranteed to be available
-  } catch (error) {
-      console.error("Failed to load texture:", error);
-      throw error;
-  }
+  sprite = await loadTexture(discTextureUrl);
 }
 
 // ✅ Export a function to get the loaded sprite
@@ -474,6 +458,26 @@ export function getSprite() {
 
 
 document.addEventListener("DOMContentLoaded", () => {
+  const release = document.querySelector('.about-modal-version');
+  const script = document.querySelector('script[src*="concgui.bundle"]');
+  const build = script && new URL(script.src).searchParams.get('v') || 'dev';
+  release.textContent = 'v' + appPackage.version;
+  release.title = 'Build ' + build;
+  document.querySelector('#aboutModal .about-modal-kicker').append(' · BUILD ' + build);
+  // Standalone previews have no Django context. Only request public version data when opened.
+  const labels = document.querySelectorAll('[data-connector-release]');
+  if (labels.length) {
+    const loadRelease = async () => {
+      try {
+        const response = await fetch('https://re-tug.com/api/revit/version/', { credentials: 'omit' });
+        if (!response.ok) return;
+        const { version } = await response.json();
+        for (const label of labels) label.textContent = 'v' + version;
+      } catch { /* The local editor also runs offline. */ }
+    };
+    document.querySelector('#modalAbout button').addEventListener('click', loadRelease, { once: true });
+    document.getElementById('revitConnector').addEventListener('beforetoggle', loadRelease, { once: true });
+  }
   const sceneReady = initScene(); // Cache restoration waits for the rebar texture.
   window.toggleMaterialsAndShapes = toggleMaterialsAndShapesDiv;
   window.addEventListener('resize', SceneFunctions.resizeThreeJsScene);
@@ -594,7 +598,8 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.addEventListener('keyup', function (e) {
-    if (e.key === "Delete" && !drawingTools?.active() && !e.target.matches("input, textarea")) {
+    if (e.key === "Delete" && document.body.dataset.workspaceMode !== 'analysis' && !document.body.dataset.cad &&
+        !drawingTools?.active() && !e.target.matches("input, textarea, select")) {
         console.log("Delete key pressed, attempting to delete elements...");
         SceneFunctions.deleteSelectedElements();
     }

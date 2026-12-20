@@ -49,7 +49,7 @@ export function showArrayEditors(bars, { scene, replace, ungroup }) {
   if (!container) {
     container = document.createElement('div');
     container.id = 'arrayEditors';
-    document.querySelector('#userSelection > div').after(container);
+    document.querySelector('#selection-actions').after(container);
   }
   container.replaceChildren();
   const groups = new Map();
@@ -64,19 +64,19 @@ export function showArrayEditors(bars, { scene, replace, ungroup }) {
     form.className = 'draw-panel array-editor';
     form.innerHTML = template;
     const find = selector => form.querySelector(selector);
-    const line = spec.mode === 'line';
+    const line = spec.mode === 'line', rounded = spec.mode === 'rounded';
     const { layout, spacing, vertical, size, material, cover, reference, side, snap } = form.elements;
-    find('strong').textContent = line ? 'Line array' : 'Rectangle array';
-    find('[data-layout]').hidden = find('[data-vertical]').hidden = line;
+    find('strong').textContent = line ? 'Line array' : rounded ? 'Rounded array' : 'Rectangle array';
+    find('[data-layout]').hidden = find('[data-vertical]').hidden = line || rounded;
     find('[data-side]').hidden = !line;
-    find('[data-pitch]').textContent = line ? 'Spacing (in)' : 'Max X (in)';
+    find('[data-pitch]').textContent = line ? 'Spacing (in)' : rounded ? 'Max pitch (in)' : 'Max X (in)';
     find('[data-guide]').textContent = line
       ? 'Drag either end of the dashed line. Side follows the drawing direction.'
       : 'Drag any corner of the dashed outline. Cover is measured inward from each edge.';
     layout.value = spec.mode;
     spacing.value = spec.spacing;
     vertical.value = spec.vertical ?? '';
-    vertical.required = !line;
+    vertical.required = !line && !rounded;
     cover.value = spec.cover ?? 0;
     reference.value = spec.reference ?? 'center';
     side.value = spec.side ?? 'left';
@@ -93,7 +93,7 @@ export function showArrayEditors(bars, { scene, replace, ungroup }) {
 
     function read(bounds) {
       const next = { ...bounds, ...readCover(form, line), spacing: spacing.valueAsNumber };
-      if (!line) {
+      if (!line && !rounded) {
         next.mode = layout.value;
         next.vertical = vertical.valueAsNumber;
       }

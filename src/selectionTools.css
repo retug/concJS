@@ -1,0 +1,52 @@
+.array-grips .edge { stroke: #136c82; stroke-width: 1.5; fill: none; }
+.array-grips .edge.editing { fill: #ff8c6975; fill-rule: evenodd; stroke-dasharray: 5 3; }
+.array-grips .vertex { fill: white; stroke: #0e667b; stroke-width: 2.4; }
+.array-grips g:hover .vertex { fill: #ffb398; }
+.array-grips.invalid .edge.editing { fill: #dc26261f; stroke: #be3731; }
+.array-grips .measure path { stroke: #405e74; stroke-width: 1; fill: none; }
+.array-grips .measure text { font: 600 12px system-ui, sans-serif; fill: #173b52; stroke: white; stroke-width: 5; stroke-linejoin: round; paint-order: stroke; }
+#selection-actions { margin: 8px 0; }
+#selection-actions .draw-snap:not([hidden]) { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
+#selection-actions small { color: #9b401c; }
+#selection-actions .draw-panel { margin-inline: 0; }
+#selection-actions label { margin-bottom: 6px; }
+#selection-actions form button { width: 100%; }
+#selection-actions p { color: #a33117; }
+#selection-actions p:empty { display: none; }
+#workspaceInspector #selection-actions :is(button[aria-expanded=true],button[type=submit]) { background: #eff8fa; color: #106277; border-color: #98c5d0; }
+#selection-actions [hidden], #selection-actions[hidden], #cad-command[hidden], [data-cad] .array-grips,
+[data-cad] #phoneTools, [data-drawing] #selection-actions, #quickDelete:disabled { display: none !important; }
+#commands button { flex: 1; }
+#commands button:disabled { opacity: .56; }
+#commands #phoneDelete, #phoneTools #quickDelete svg { color: #b12e1c; }
+#cad-command {
+  position: absolute; z-index: 15; top: 10px; left: 50%; transform: translateX(-50%);
+  width: min(348px, calc(100% - 16px)); padding: 10px 12px; border: 1px solid var(--ui-border);
+  background: white; color: #203448; box-shadow: 0 4px 20px #20344622; border-radius: 10px; font: 12px system-ui;
+}
+#cad-command > div { display: flex; gap: 8px; align-items: end; justify-content: space-between; }
+#cad-command > div:first-child { align-items: center; margin-bottom: 4px; }
+#cad-command input[type=number], #cad-command button {
+  border: 1px solid #ced9e3; border-radius: 6px; padding: 6px 8px; color: inherit; background: white; font: inherit;
+}
+#cad-command button[type=submit] { background: #12677b; color: white; border-color: transparent; font-weight: 650; }
+#cad-command button:disabled { opacity: .55; }
+#cad-command label { font-size: 12px; }
+#cad-command input[type=number] { display: block; width: 100%; margin-top: 4px; }
+#cad-command output { display: block; color: #52687c; margin-top: 7px; }
+[data-cad] #concGui canvas { cursor: crosshair; }
+.cad-preview { fill: #197d96; }
+.cad-preview polygon { fill: #15789026; stroke-dasharray: 5 3; }
+[data-compact] #cad-command :is(input[type=number],button) { min-height: 40px; font-size: 16px; }
+[data-compact] #phoneTools:has(#quickDelete:enabled) button { padding-inline: 6px; }
+[data-compact][data-cad] #materialChartInset { display: none !important; }
+#workspaceInspector #prebuiltRebarOptions > label { font-size: 11px; text-transform: uppercase; }
+#workspaceInspector #prebuiltRebarOptions > label select { margin-top: 4px; text-transform: none; }
+#workspaceInspector #prebuiltRebarOptions > [hidden] { display: none !important; }
+#selection-actions [data-toggle] { font-weight: 600; }
+#selection-actions button[data-toggle="filter"]::before {
+  display: inline-block; content: ""; width: 11px; height: 10px; background: currentColor;
+  clip-path: polygon(0 0,100% 0,60% 55%,60% 87%,40% 100%,40% 55%);
+  vertical-align: middle; margin-right: 6px;
+}
+@media (max-width: 355px) { #phoneTools:has(#quickDelete:enabled) button:not(#quickDelete) svg { display:none; } }
