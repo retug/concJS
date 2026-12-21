@@ -1,0 +1,52 @@
+<section class="verification-shell verification-section" aria-labelledby="study-results">
+    <p class="verification-eyebrow">Two runs at P = −865 kip</p>
+    <h2 id="study-results">The DCR drops from {{ study.linear.dcr|floatformat:3 }} to {{ study.block.dcr|floatformat:3 }}</h2>
+    <p class="verification-comparison-method"><strong>ΔDCR = {{ study.delta|floatformat:3 }} ({{ study.reduction|floatformat:1 }}% lower).</strong>
+        The linear–constant run places Load Case 1 just outside the factored interaction surface. The Whitney run places it inside.
+        This change applies to this section and demand direction. It does not establish a general capacity increase.</p>
+    <div class="verification-table-scroll" tabindex="0" role="region" aria-label="Concrete model results">
+        <table class="verification-comparison-table" style="min-width: 580px">
+            <caption>Factored capacity along the demand ray. Both moment components are in kip-ft.</caption>
+            <thead><tr><th scope="col">Concrete model</th><th scope="col">M2 capacity</th><th scope="col">M3 capacity</th><th scope="col">DCR</th><th scope="col">Check</th></tr></thead>
+            <tbody>
+                <tr><th scope="row">Linear–constant</th><td>{{ study.linear.M2|floatformat:2 }}</td><td>{{ study.linear.M3|floatformat:2 }}</td><td><strong>{{ study.linear.dcr|floatformat:3 }}</strong></td><td>Exceeds capacity</td></tr>
+                <tr><th scope="row">Whitney</th><td>{{ study.block.M2|floatformat:2 }}</td><td>{{ study.block.M3|floatformat:2 }}</td><td><strong>{{ study.block.dcr|floatformat:3 }}</strong></td><td>Within capacity</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="verification-comparison-intro">Hold P fixed and scale both moments together until the ray intersects the interpolated φ-reduced PMM surface.
+        Because the two moments keep the same ratio, either component gives the DCR. Using M3, divide 432.5 by {{ study.linear.M3|floatformat:2 }} for the first run and by {{ study.block.M3|floatformat:2 }} for the second. The application uses unrounded values.</p>
+    <div class="verification-problem-body">
+        <div class="verification-description">
+            <h2>Where the curves differ</h2>
+            <p><strong>1. Linear–constant.</strong> The saved fc6ksi curve rises from zero to 6 ksi in compression at a strain magnitude of 0.002. The calculator caps stress at 0.85 × 6 = 5.10 ksi, so the plateau starts at 0.85 × 0.002 = 0.00170.</p>
+            <p><strong>2. Whitney stress block.</strong> The same 5.10 ksi acts uniformly over a depth a = β₁c. At 6,000 psi, α = 0.85 and β₁ = 0.85 − 0.05 × (6,000 − 4,000) / 1,000 = 0.75. The block covers 75% of the distance from the extreme compression fiber to the neutral axis.</p>
+            <p>Strain varies linearly from −0.003 at that fiber to zero at depth c. The strain at depth a is −0.003 × (1 − 0.75) = <strong>−0.00075</strong>. At −0.001 strain, the linear model carries 3.00 ksi and Whitney carries 5.10 ksi. Closer to zero, at −0.00050, the linear model carries 1.50 ksi and Whitney carries zero.</p>
+            <p>The different distributions change the compression force and its lever arm. At the same axial load the section must find a new strain profile, which changes the available bending moment.</p>
+        </div>
+        <figure class="verification-reference" style="margin: 0">
+            <svg viewBox="0 0 340 245" width="100%" role="img" aria-label="Compression magnitudes. Linear–constant reaches 5.1 ksi at 0.0017 strain. Whitney jumps to 5.1 ksi at 0.00075 strain.">
+                <g fill="none" stroke="#c2ccd4" stroke-dasharray="3 3"><path d="M49 52H313 M115 52V181 M198.6 52V181"/></g>
+                <path fill="none" stroke="#52697c" d="M49 32V181H320"/>
+                <g fill="currentColor" font-size="12">
+                    <text x="49" y="18">Compressive stress (ksi)</text>
+                    <text x="20" y="56">5.1</text><text x="40" y="199">0</text>
+                    <g text-anchor="middle"><text x="115" y="199">0.00075</text><text x="198.6" y="199">0.00170</text><text x="313" y="199">0.003</text><text x="180" y="227">Compressive strain magnitude</text></g>
+                </g>
+                <path d="M49 181L198.6 52H313" stroke="#a9471e" stroke-width="4" fill="none"/>
+                <path d="M49 181H115V52H313" stroke="#076e75" stroke-width="3" stroke-dasharray="6 3" fill="none"/>
+                <g font-size="13" font-weight="600"><text x="122" y="81" fill="#076e75">Whitney</text><text x="178" y="119" fill="#a9471e">Linear–constant</text></g>
+            </svg>
+            <figcaption>Both models ignore concrete tension. The plot uses positive magnitudes for readability. Compression is negative in the calculator.</figcaption>
+        </figure>
+    </div>
+    <h3>Choosing a model</h3>
+    <p class="verification-comparison-intro">The application developer prefers the linear–constant curve capped at 0.85 f′c. ACI 318-19 §22.2.2.3 permits different curve shapes when their strength predictions agree substantially with comprehensive test results. Section 22.2.2.4 explicitly accepts the equivalent rectangular block. This comparison alone does not validate a user-defined curve or the developer’s preferred curve against tests.</p>
+    <h3>Repeat the study</h3>
+    <ol class="verification-steps">
+        <li>Open the model above and confirm the import. Drag a selection box around the polygon and all six bars. Keep <strong>fc6ksi</strong> on the polygon.</li>
+        <li>Choose <strong>Generate PM</strong>, then <strong>Demand checks</strong> and <strong>Check demands</strong>. Record the constant-P DCR.</li>
+        <li>Return to <strong>Design</strong>. In the polygon table, change only the concrete material to <strong>fc6ksi Whitney</strong>. Repeat the check with the same selection and demand.</li>
+        <li>To create another block, open <strong>Materials → New material</strong>, choose <strong>Concrete → Whitney stress block</strong>, and enter f′c in psi. In <strong>3D PMM</strong>, select a bending axis and strain profile. <strong>Neutral axis</strong> marks ε = 0 only where the line crosses the section. The Whitney block ends before that line.</li>
+    </ol>
+</section>

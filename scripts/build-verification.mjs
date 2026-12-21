@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { validateAndNormalizeProject } from '../src/projectFile.js';
 import { buildComparison } from './lib/verification-comparison.mjs';
 import { buildFixedMMComparison } from './lib/fixed-mm-comparison.mjs';
+import { concreteModelStudy } from './lib/concrete-model-study.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
@@ -33,7 +34,7 @@ export function validateCatalog(catalog) {
         throw new Error(`Missing ${field} for ${entry.id}`);
       }
     }
-    if (!['model-ready', 'comparison-ready'].includes(entry.status) || !Array.isArray(entry.details) ||
+    if (!['model-ready', 'comparison-ready', 'study-ready'].includes(entry.status) || !Array.isArray(entry.details) ||
         entry.details.some(detail => typeof detail.label !== 'string' || typeof detail.value !== 'string')) {
       throw new Error(`Invalid status or model details for ${entry.id}`);
     }
@@ -69,6 +70,7 @@ export async function buildVerification() {
     const project = JSON.parse(bytes.toString('utf8'));
     const validation = validateAndNormalizeProject(project);
     if (!validation.canImport) throw new Error(`${entry.id}: ${validation.errors.join('; ')}`);
+    if (entry.status === 'study-ready') entry.study = concreteModelStudy(validation.project);
     const comparison = entry.status === 'comparison-ready' ? (() => {
       return Promise.all([
         fs.readFile(path.join(root, entry.resultsSource), 'utf8'),

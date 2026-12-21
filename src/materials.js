@@ -2,9 +2,41 @@
 //Constructor requires a name, normal or expected, stress Data, strain Data
 
 export const ACI_CONCRETE_STRESS_FACTOR = 0.85;
+export const ULTIMATE_COMPRESSION = -0.003;
+
+// ACI 318-19 §22.2.2.4. The equivalent block ends at a = β₁c.
+// With a linear strain plane, its inner edge has strain εcu (1 − β₁).
+export function concreteCurve(model, fc) {
+  if (model === 'user-defined') return null;
+  if (!Number.isFinite(fc) || fc <= 0) throw new Error('Enter a positive f′c in psi.');
+  const alpha = ACI_CONCRETE_STRESS_FACTOR;
+  const stress = -alpha * fc;
+  if (model === 'linear-constant') {
+    return { alpha, strainData: [ULTIMATE_COMPRESSION, -0.002 * alpha, 0], stressData: [stress, stress, 0] };
+  }
+  if (model !== 'whitney') throw new Error('Unknown concrete model.');
+  if (fc < 2500) throw new Error('The Whitney model requires f′c ≥ 2,500 psi.');
+  const beta1 = Math.max(0.65, 0.85 - 0.05 * Math.max(0, (fc - 4000) / 1000));
+  const cutoff = Number((ULTIMATE_COMPRESSION * (1 - beta1)).toPrecision(14));
+  return {
+    alpha, beta1, cutoff, stress,
+    strainData: [ULTIMATE_COMPRESSION, cutoff, cutoff, 0],
+    stressData: [stress, stress, 0, 0]
+  };
+}
+
+// Draw the left-hand limit separately so a zero-stress plotting point
+// cannot change the design stress at εcu or the serialized analysis data.
+export function concretePlotPoints(curve) {
+  const points = curve.strainData.map((x, i) => ({ x, y: curve.stressData[i] }));
+  if (curve.whitney || curve.beta1) {
+    points.unshift({ x: -0.0031, y: 0 }, { x: ULTIMATE_COMPRESSION, y: 0 });
+  }
+  return points;
+}
 
 export class StructuralMaterial {
-    constructor(name, type, n_or_e, stressData, strainData, compressiveStrengthACI = null) {
+    constructor(name, type, n_or_e, stressData, strainData, compressiveStrengthACI = null, concreteModel = 'user-defined') {
       if (!["concrete", "steel", "other"].includes(type)) {
         throw new Error(
           "Invalid material type. Valid options are: 'concrete', 'steel', or 'other'."
@@ -12,6 +44,15 @@ export class StructuralMaterial {
       }
       if (!["normal", "expected"].includes(n_or_e)) {
         throw new Error("Invalid, Must be normal or expected.");
+      }
+      if (type === 'concrete') {
+        this.concreteModel = concreteModel;
+        const curve = concreteCurve(concreteModel, Number(compressiveStrengthACI));
+        if (curve) {
+          strainData = curve.strainData;
+          stressData = curve.stressData;
+          if (concreteModel === 'whitney') this.whitney = curve;
+        }
       }
       if (!this.isIncreasing(strainData)) {
         throw new Error(
@@ -48,6 +89,9 @@ export class StructuralMaterial {
 
     // ✅ Interpolates stress values based on input strain
     stress(strain) {
+      if (this.whitney) {
+        return strain >= ULTIMATE_COMPRESSION && strain <= this.whitney.cutoff ? this.whitney.stress : 0;
+      }
       const strainData = this.strainData;
       const stressData = this.stressData;
 
@@ -81,6 +125,7 @@ export const DEFAULT_PLATED_CORE_STEEL_NAME = A992_GRADE_50_MATERIAL_NAME;
 export function getACICompressiveStressGuide(material) {
   if (
     material?.type !== "concrete"
+    || material.whitney
     || !Number.isFinite(material.compressiveStrengthACI)
     || material.compressiveStrengthACI <= 0
   ) {
@@ -197,6 +242,8 @@ export function serializeMaterial(material, id) {
     name: material.name,
     type: material.type,
     strengthBasis: material.normal_or_expected,
+    ...(material.concreteModel && material.concreteModel !== 'user-defined'
+      ? { concreteModel: material.concreteModel } : {}),
     ...(material.type === 'concrete'
       ? { compressiveStrengthACI: material.compressiveStrengthACI }
       : {}),

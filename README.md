@@ -17,6 +17,17 @@ material. Saved projects use schema version 3. Concrete materials require a
 positive `compressiveStrengthACI` value in psi; projects created before this
 field was introduced are not migrated automatically.
 
+## Concrete models and neutral axis
+
+Choose **Materials → New material → Concrete** to enter a custom curve or
+generate a linear–constant curve or Whitney block. Strength is in psi. The
+Whitney option uses ACI 318-19 Table 22.2.2.4.3 for f′c ≥ 2,500 psi and
+integrates the part of each triangle inside the equivalent block. The 3D
+stress display samples each triangle at its centroid. The optional neutral
+axis follows the selected strain profile through the actual section, with
+gaps at openings. Open the [worked example](https://re-tug.com/concretedesign/verification/problem3/)
+to compare both models at the same demand.
+
 ## Demand checks
 
 After generating PMM, open **Demand checks** beside **3D PMM** and **Table**.
@@ -75,7 +86,7 @@ To preview what would change without copying anything:
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deploy-retug.ps1 -DryRun
 ```
 
-The Django template is generated from `index.html` by `scripts/generate-django-template.mjs`. Edit `index.html`, not `deployment/conc_gui.html`; the generator preserves the production Django static paths, Google Analytics setup, cookie consent, and disclaimer link, and fails if development-only asset paths remain.
+The Django template is generated from `index.html` by `scripts/generate-django-template.mjs`. Edit `index.html` to change the calculator. The generator uses Django static paths, the shared site footer and consent controls, and the version-specific Revit download links.
 
 ## Verification pages
 

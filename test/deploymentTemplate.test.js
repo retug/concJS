@@ -10,9 +10,12 @@ test('Django deployment template keeps production integrations and current app U
   assert.ok(template.startsWith('{% load static %}\n<!doctype html>'));
   assert.match(template, /\{% static 'css\/tailwind\.css' %\}/);
   assert.match(template, /\{% static 'concgui\/concgui\.bundle\.js' %\}/);
-  assert.match(template, /googletagmanager\.com\/gtag\/js\?id=G-QHHKT2DQKV/);
-  assert.match(template, /page_title: document\.title/);
-  assert.match(template, /cookieconsent\.popupsmart\.com/);
+  assert.ok(template.includes('{% include "blog/site_footer.html" %}'));
+  assert.ok(template.includes("{% static 'blog/consent.css' %}"));
+  assert.ok(template.includes("{% url 'revit-download' %}?year={{ year }}"));
+  assert.doesNotMatch(template, /googletagmanager|popupsmart/);
+  assert.match(template, /id="concreteModel"/);
+  assert.match(template, /id="showNeutralAxis"/);
   assert.match(template, /id="saveProjectModal"/);
   assert.match(template, /id="importProjectModal"/);
   assert.match(template, /id="aboutModal"[^>]+role="dialog"/);

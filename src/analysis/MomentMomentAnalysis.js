@@ -1,6 +1,6 @@
 // Bounds used to describe the strain-profile search path. Compression is
 // negative in the section's sign convention; tension is positive.
-const COMPRESSION_STRAIN = -0.003;
+import { ULTIMATE_COMPRESSION as COMPRESSION_STRAIN } from '../materials.js';
 const PURE_TENSION_STRAIN = 0.00507;
 
 /**
@@ -248,7 +248,7 @@ export class MomentMomentAnalysis {
     _createSearchParameters(terminalTensionStrain) {
         // Explicit parameters preserve important material/control strain states.
         const parameters = new Set([
-            -0.003,
+            COMPRESSION_STRAIN,
             -0.0025,
             -0.00207,
             -0.002,

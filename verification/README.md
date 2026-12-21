@@ -1,11 +1,16 @@
 # Verification cases
 
 The framework serves read-only Django pages at
-`/concretedesign/verification/`, `/concretedesign/verification/problem1/`, and
-`/concretedesign/verification/problem2/`.
+`/concretedesign/verification/` and its `problem1/`, `problem2/` and `problem3/` pages.
 It does not run structural analysis on the web server. Problem 1 includes an
 actual application screenshot, the supplied 100-profile RETUG curve, the 16
 published spColumn control points, and a table of factored differences.
+
+Problem 3 uses [the concrete stress–strain model study](concrete-stress-strain-model-study.json).
+At build time, `scripts/lib/concrete-model-study.mjs` runs the saved demand twice,
+switching the section from fc6ksi to fc6ksi Whitney. Both values are calculated
+using the same factored PMM surface procedure as the browser. Run
+`npm run test:verification` to check both DCRs and the block integration.
 
 ## Add another model
 

@@ -1,6 +1,8 @@
 // Shared numerical engine for the interactive application and regression runs.
 // Methods are kept in one place so verification exercises production calculations.
 import { getRebarArea } from '../rebarProperties.js';
+import { triangleUV, whitneyContribution } from './sectionCuts.js';
+import { ULTIMATE_COMPRESSION } from '../materials.js';
 import { calculateRebarForce, findRebarConcreteMaterial } from './rebarConcreteDisplacement.js';
 
 export class SectionAnalysis {
@@ -85,7 +87,7 @@ export class SectionAnalysis {
         for (const element of this.FEMmesh) {
             const material = element.userData?.material ?? element.userData?.concShape?.material ?? this.material;
             if (!material) continue;
-            nominalAxialStrength += material.stress(-0.003) * element.area;
+            nominalAxialStrength += material.stress(ULTIMATE_COMPRESSION) * element.area;
         }
 
         for (const rebar of this.rebarObjects) {
@@ -93,7 +95,7 @@ export class SectionAnalysis {
             if (!steelMaterial) continue;
 
             const area = getRebarArea(rebar);
-            const strain = -0.003;
+            const strain = ULTIMATE_COMPRESSION;
             const concreteMaterial = this.getRebarConcreteMaterial(rebar);
             nominalAxialStrength += calculateRebarForce(
                 area,
@@ -142,6 +144,10 @@ export class SectionAnalysis {
             // ✅ Store transformed coordinates inside the rebar object
             if (!mesh.transformedCentroid) mesh.transformedCentroid = {}; // Ensure dictionary exists
             mesh.transformedCentroid[angle] = {u, v}
+            const material = mesh.userData?.material ?? mesh.userData?.concShape?.material ?? this.material;
+            if (material?.whitney) {
+                return { u, v, vertices: triangleUV(mesh, this.centroidX, this.centroidY, cosTheta, sinTheta) };
+            }
             return { u, v };
         });
 
@@ -276,7 +282,7 @@ export class SectionAnalysis {
             rebarLocations,
             targetCount
         } = options;
-        const compressionStrain = -0.003;
+        const compressionStrain = ULTIMATE_COMPRESSION;
         const pureTensionStrain = 0.00507;
         const tensionDistance = Math.abs(tensionV - compressionV);
 
@@ -302,7 +308,7 @@ export class SectionAnalysis {
         );
 
         const controlTensionStrains = [
-            -0.003,
+            compressionStrain,
             -0.0025,
             -0.002,
             -0.0015,
@@ -568,6 +574,15 @@ export class SectionAnalysis {
             const elementMaterial = concreteElement.userData?.material
                 ?? concreteElement.userData?.concShape?.material
                 ?? this.material;
+            if (elementMaterial.whitney && strainProfile[0] !== 0) {
+                const part = whitneyContribution(concreteElement, transformedConcrete, strainProfile, elementMaterial.whitney);
+                if (part) {
+                    concreteForce += part.force;
+                    concreteMomentU -= part.firstU;
+                    concreteMomentV -= part.firstV;
+                }
+                continue;
+            }
             const force = elementMaterial.stress(strain) * concreteElement.area;
             if (elementMaterial.type === 'steel') {
                 maxRebarStrain = Math.max(maxRebarStrain, strain);

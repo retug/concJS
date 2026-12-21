@@ -10,7 +10,7 @@
     <div class="verification-shell">
         <p class="verification-eyebrow">Concrete Design &middot; Verification</p>
         <h1>Check the model.<br>Trace the results.</h1>
-        <p class="verification-lead">A collection of reference problems for checking concreteJS against published concrete section analyses.</p>
+        <p class="verification-lead">Compare concreteJS with published section analyses and explore how modeling choices affect capacity.</p>
         <p class="verification-intro">Each problem brings together the source, section assumptions, and a saved model you can open in the application.</p>
     </div>
 </header>
@@ -30,7 +30,7 @@
             <a class="verification-case-preview" href="{% url 'concrete_verification:problem' case.id %}" tabindex="-1" aria-hidden="true"><img src="{% static case.preview_static_path %}" alt="" width="160" height="130" loading="lazy"></a>
             {% else %}<div class="verification-case-number" aria-hidden="true">{{ forloop.counter|stringformat:"02d" }}</div>{% endif %}
             <div class="verification-case-copy">
-                <p class="verification-status"><span aria-hidden="true"></span>{% if case.status == 'comparison-ready' %}Comparison available{% else %}Comparison pending{% endif %}</p>
+                <p class="verification-status"><span aria-hidden="true"></span>{% if case.study %}Worked example · DCR {{ case.study.linear.dcr|floatformat:3 }} → {{ case.study.block.dcr|floatformat:3 }}{% elif case.status == 'comparison-ready' %}Comparison available{% else %}Comparison pending{% endif %}</p>
                 <h3><a href="{% url 'concrete_verification:problem' case.id %}">{{ case.title }}</a></h3>
                 <p>{{ case.summary }}</p>
                 {% if case.source.title %}<p class="verification-source-line">Reference: {{ case.source.title }}</p>{% endif %}

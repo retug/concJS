@@ -538,6 +538,9 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
   document.getElementById("designModeTab")?.addEventListener("click", returnToDesignWorkspace);
+  document.getElementById("showNeutralAxis")?.addEventListener("change", () => {
+    window.activeAnalysisSection?.renderNeutralAxis();
+  });
   document.querySelectorAll('input[name="sectionResponseMode"]').forEach(input => {
     input.addEventListener("change", event => {
       if (!event.target.checked) return;

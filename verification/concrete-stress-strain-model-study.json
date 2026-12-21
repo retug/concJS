@@ -1,0 +1,492 @@
+{
+  "format": "concretejs-project",
+  "schemaVersion": 3,
+  "createdAt": "2026-12-21T16:52:10.392Z",
+  "metadata": {
+    "name": "Concrete Stress Strain Model Study",
+    "description": "16 × 28 in. column with six #8 bars. Compare fc6ksi and fc6ksi Whitney at constant P.",
+    "notes": "Change only the polygon material between runs."
+  },
+  "units": {
+    "length": "in",
+    "stress": "psi",
+    "force": "kip",
+    "moment": "kip-ft"
+  },
+  "materials": [
+    {
+      "id": "material-1",
+      "name": "fc4ksi",
+      "type": "concrete",
+      "strengthBasis": "normal",
+      "compressiveStrengthACI": 4000,
+      "stressStrain": [
+        {
+          "strain": -2,
+          "stress": 0
+        },
+        {
+          "strain": -1,
+          "stress": -4000
+        },
+        {
+          "strain": -0.002,
+          "stress": -4000
+        },
+        {
+          "strain": 0,
+          "stress": 0
+        }
+      ]
+    },
+    {
+      "id": "material-2",
+      "name": "fc5ksi",
+      "type": "concrete",
+      "strengthBasis": "normal",
+      "compressiveStrengthACI": 5000,
+      "stressStrain": [
+        {
+          "strain": -2,
+          "stress": 0
+        },
+        {
+          "strain": -1,
+          "stress": -5000
+        },
+        {
+          "strain": -0.002,
+          "stress": -5000
+        },
+        {
+          "strain": 0,
+          "stress": 0
+        }
+      ]
+    },
+    {
+      "id": "material-3",
+      "name": "fc6ksi",
+      "type": "concrete",
+      "strengthBasis": "normal",
+      "compressiveStrengthACI": 6000,
+      "stressStrain": [
+        {
+          "strain": -2,
+          "stress": 0
+        },
+        {
+          "strain": -1,
+          "stress": -6000
+        },
+        {
+          "strain": -0.002,
+          "stress": -6000
+        },
+        {
+          "strain": 0,
+          "stress": 0
+        }
+      ]
+    },
+    {
+      "id": "material-4",
+      "name": "fce4ksi",
+      "type": "concrete",
+      "strengthBasis": "expected",
+      "compressiveStrengthACI": 4000,
+      "stressStrain": [
+        {
+          "strain": -2,
+          "stress": 0
+        },
+        {
+          "strain": -1,
+          "stress": -5000
+        },
+        {
+          "strain": -0.002,
+          "stress": -5000
+        },
+        {
+          "strain": 0,
+          "stress": 0
+        }
+      ]
+    },
+    {
+      "id": "material-5",
+      "name": "fy50ksi",
+      "type": "steel",
+      "strengthBasis": "normal",
+      "stressStrain": [
+        {
+          "strain": -2,
+          "stress": -10
+        },
+        {
+          "strain": -1,
+          "stress": -50000
+        },
+        {
+          "strain": -0.005,
+          "stress": -50000
+        },
+        {
+          "strain": -0.001725,
+          "stress": -50000
+        },
+        {
+          "strain": 0,
+          "stress": 0
+        },
+        {
+          "strain": 0.001725,
+          "stress": 50000
+        },
+        {
+          "strain": 0.005,
+          "stress": 50000
+        },
+        {
+          "strain": 1,
+          "stress": 50000
+        },
+        {
+          "strain": 2,
+          "stress": 10
+        }
+      ]
+    },
+    {
+      "id": "material-6",
+      "name": "fy60ksi",
+      "type": "steel",
+      "strengthBasis": "normal",
+      "stressStrain": [
+        {
+          "strain": -2,
+          "stress": -10
+        },
+        {
+          "strain": -1,
+          "stress": -60000
+        },
+        {
+          "strain": -0.005,
+          "stress": -60000
+        },
+        {
+          "strain": -0.00207,
+          "stress": -60000
+        },
+        {
+          "strain": 0,
+          "stress": 0
+        },
+        {
+          "strain": 0.00207,
+          "stress": 60000
+        },
+        {
+          "strain": 0.005,
+          "stress": 60000
+        },
+        {
+          "strain": 1,
+          "stress": 60000
+        },
+        {
+          "strain": 2,
+          "stress": 10
+        }
+      ]
+    },
+    {
+      "id": "material-7",
+      "name": "A992 Grade 50",
+      "type": "steel",
+      "strengthBasis": "normal",
+      "stressStrain": [
+        {
+          "strain": -2,
+          "stress": -10
+        },
+        {
+          "strain": -1,
+          "stress": -50000
+        },
+        {
+          "strain": -0.005,
+          "stress": -50000
+        },
+        {
+          "strain": -0.001725,
+          "stress": -50000
+        },
+        {
+          "strain": 0,
+          "stress": 0
+        },
+        {
+          "strain": 0.001725,
+          "stress": 50000
+        },
+        {
+          "strain": 0.005,
+          "stress": 50000
+        },
+        {
+          "strain": 1,
+          "stress": 50000
+        },
+        {
+          "strain": 2,
+          "stress": 10
+        }
+      ]
+    },
+    {
+      "id": "material-8",
+      "name": "fye75ksi",
+      "type": "steel",
+      "strengthBasis": "expected",
+      "stressStrain": [
+        {
+          "strain": -2,
+          "stress": -10
+        },
+        {
+          "strain": -1,
+          "stress": -75000
+        },
+        {
+          "strain": -0.005,
+          "stress": -75000
+        },
+        {
+          "strain": -0.00207,
+          "stress": -60000
+        },
+        {
+          "strain": 0,
+          "stress": 0
+        },
+        {
+          "strain": 0.00207,
+          "stress": 60000
+        },
+        {
+          "strain": 0.005,
+          "stress": 75000
+        },
+        {
+          "strain": 1,
+          "stress": 75000
+        },
+        {
+          "strain": 2,
+          "stress": 10
+        }
+      ]
+    },
+    {
+      "id": "material-9",
+      "name": "fc6ksi Whitney",
+      "type": "concrete",
+      "strengthBasis": "normal",
+      "concreteModel": "whitney",
+      "compressiveStrengthACI": 6000,
+      "stressStrain": [
+        {
+          "strain": -0.003,
+          "stress": -5100
+        },
+        {
+          "strain": -0.00075,
+          "stress": -5100
+        },
+        {
+          "strain": -0.00075,
+          "stress": 0
+        },
+        {
+          "strain": 0,
+          "stress": 0
+        }
+      ]
+    }
+  ],
+  "concreteShapes": [
+    {
+      "id": "shape-1",
+      "materialId": "material-3",
+      "priority": 0,
+      "geometry": {
+        "exterior": {
+          "segments": [
+            {
+              "type": "line",
+              "from": {
+                "x": -12,
+                "y": -4
+              },
+              "to": {
+                "x": 16,
+                "y": -4
+              }
+            },
+            {
+              "type": "line",
+              "from": {
+                "x": 16,
+                "y": -4
+              },
+              "to": {
+                "x": 16,
+                "y": 12
+              }
+            },
+            {
+              "type": "line",
+              "from": {
+                "x": 16,
+                "y": 12
+              },
+              "to": {
+                "x": -12,
+                "y": 12
+              }
+            },
+            {
+              "type": "line",
+              "from": {
+                "x": -12,
+                "y": 12
+              },
+              "to": {
+                "x": -12,
+                "y": -4
+              }
+            }
+          ]
+        },
+        "openings": []
+      }
+    }
+  ],
+  "reinforcement": [
+    {
+      "id": "rebar-1",
+      "x": -10.5,
+      "y": -2.5,
+      "materialId": "material-6",
+      "size": {
+        "designation": "#8",
+        "barNumber": 8,
+        "diameter": 1,
+        "area": 0.79
+      }
+    },
+    {
+      "id": "rebar-2",
+      "x": 2,
+      "y": -2.5,
+      "materialId": "material-6",
+      "size": {
+        "designation": "#8",
+        "barNumber": 8,
+        "diameter": 1,
+        "area": 0.79
+      }
+    },
+    {
+      "id": "rebar-3",
+      "x": 14.5,
+      "y": -2.5,
+      "materialId": "material-6",
+      "size": {
+        "designation": "#8",
+        "barNumber": 8,
+        "diameter": 1,
+        "area": 0.79
+      }
+    },
+    {
+      "id": "rebar-4",
+      "x": -10.5,
+      "y": 10.5,
+      "materialId": "material-6",
+      "size": {
+        "designation": "#8",
+        "barNumber": 8,
+        "diameter": 1,
+        "area": 0.79
+      }
+    },
+    {
+      "id": "rebar-5",
+      "x": 2,
+      "y": 10.5,
+      "materialId": "material-6",
+      "size": {
+        "designation": "#8",
+        "barNumber": 8,
+        "diameter": 1,
+        "area": 0.79
+      }
+    },
+    {
+      "id": "rebar-6",
+      "x": 14.5,
+      "y": 10.5,
+      "materialId": "material-6",
+      "size": {
+        "designation": "#8",
+        "barNumber": 8,
+        "diameter": 1,
+        "area": 0.79
+      }
+    }
+  ],
+  "rebarArrays": [
+    {
+      "mode": "perimeter",
+      "start": {
+        "x": -12,
+        "y": -4
+      },
+      "end": {
+        "x": 16,
+        "y": 12
+      },
+      "spacing": 18,
+      "vertical": 18,
+      "cover": 1.5,
+      "reference": "center",
+      "members": [
+        "rebar-1",
+        "rebar-2",
+        "rebar-3",
+        "rebar-4",
+        "rebar-5",
+        "rebar-6"
+      ]
+    }
+  ],
+  "analysisConfiguration": {
+    "edgeSpacing": 1,
+    "interiorSpacing": 1,
+    "momentMomentAxialLoad": -865,
+    "demandCases": [
+      {
+        "id": "ca15b131-ee72-4eee-960c-f8aa4a44b191",
+        "name": "Load Case 1",
+        "P": -865,
+        "M2": 77.9,
+        "M3": 432.5
+      }
+    ],
+    "dcrMethod": "constant-p"
+  }
+}

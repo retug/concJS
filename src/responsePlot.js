@@ -1,4 +1,4 @@
-import { getACICompressiveStressGuide } from './materials.js';
+import { concretePlotPoints, getACICompressiveStressGuide } from './materials.js';
 
 export function strainWindow(material, selected) {
   const values = material.strainData;
@@ -56,14 +56,17 @@ export function renderResponse(chart, material, selected, full) {
   x.max = focus ? bounds.max : undefined;
   const datasets = [{
     label: material.name,
-    data: material.strainData.map((x, i) => ({ x, y: material.stressData[i] })),
+    data: concretePlotPoints(material),
     borderWidth: 2.4, borderColor: '#116b83', backgroundColor: '#15879c15',
     fill: 'origin', pointRadius: 2.7, pointHoverRadius: 4, pointHitRadius: 8,
     pointBackgroundColor: 'white', pointBorderWidth: 1.6, tension: 0, order: 2
   }];
   const guide = getACICompressiveStressGuide(material);
   const guideLabel = document.getElementById('chartGuide');
-  guideLabel.hidden = !guide;
+  guideLabel.hidden = !guide && !material.whitney;
+  if (material.whitney) {
+    guideLabel.textContent = `Whitney · α = ${material.whitney.alpha} · β₁ = ${Number(material.whitney.beta1.toFixed(5))}`;
+  }
   if (guide) {
     guideLabel.textContent = '0.85 f′c limit  ' + stress(guide.stress) + ' psi';
     datasets.push({

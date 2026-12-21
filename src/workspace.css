@@ -164,6 +164,9 @@ button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-v
 .project-notice[data-kind="error"] { color: var(--ui-error); background: #fef2f2; border-color: var(--ui-error); }
 .primary-action { color: var(--ui-text); background: var(--orange); }
 .section-response-control { top: 10px; right: 10px; border-radius: 6px; box-shadow: 0 2px 9px #2334440a; background: #fff; }
+.neutral-axis-option { grid-column: 1 / -1; grid-row: 4; display: flex; align-items: center; gap: 6px; padding: 4px; color: #34465c; font-size: 12px; cursor: pointer; }
+.neutral-axis-option input { accent-color: #00776a; }
+.neutral-axis-option output { color: #00685d; font-variant-numeric: tabular-nums; }
 body[data-workspace-mode="analysis"] .section-response-control { width: min(360px, calc(100% - 20px)); display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; }
 body[data-workspace-mode="analysis"] .section-response-control legend { grid-column: 1 / -1; grid-row: 1; }
 body[data-workspace-mode="analysis"] .section-response-options { grid-column: 1; grid-row: 2; }

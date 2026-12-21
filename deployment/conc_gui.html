@@ -10,19 +10,10 @@
     <meta name="keywords" content="structural engineering, concrete calculator, pmm diagram, aci 318-19, aci 318-25, axial moment interaction">
     <title>Concrete Design Tool</title>
     
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-QHHKT2DQKV"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-    
-      gtag("config", "G-QHHKT2DQKV", {
-        page_title: document.title
-      });
-    </script>
+    <link rel="stylesheet" href="{% static 'blog/consent.css' %}">
 
   </head>
-  <body>
+  <body class="retug-fixed-footer retug-workspace">
     <aside id="workspaceInspector" aria-label="Section inspector">
       <header class="inspector-heading">
         <span class="app-wordmark">concrete<span>JS</span></span>
@@ -225,6 +216,10 @@
                 <span>Top View</span>
               </label>
             </div>
+            <label class="neutral-axis-option" title="Show the zero-strain line where it crosses the section">
+              <input id="showNeutralAxis" type="checkbox" checked>
+              Neutral axis <output id="neutralAxisAngle" for="showNeutralAxis"></output>
+            </label>
             <small id="sectionCameraHint">Orthographic top view · drag to pan, scroll to zoom</small>
           </fieldset>
           <div id="windowProps" class="absolute bottom-0 text-black p-2">
@@ -273,8 +268,8 @@
       <form method="dialog" class="project-modal-card about-modal-card" style="width:100%;overflow:auto">
         <header class="about-modal-header">
           <div>
-            <p class="about-modal-kicker">CONCRETEDESIGNTOOL v{{ revit_version }}</p>
-            <h2 id="revitConnectorTitle">Revit 2027 connector</h2>
+            <p class="about-modal-kicker">CONCRETEDESIGNTOOL · v{{ revit_version }}</p>
+            <h2 id="revitConnectorTitle">Revit connector</h2>
             <p class="project-modal-intro">Move or resize plan details in concreteJS. Add new bars as detail items or full-height 3D rebar across walls and columns.</p>
           </div>
           <button type="submit" class="project-modal-close" aria-label="Close Revit connector">&times;</button>
@@ -282,13 +277,20 @@
         <section class="about-modal-section" style="min-height:auto">
           <h3>Windows x64 · Unsigned MSI</h3>
           <p>Close Revit to install. In your plan, choose <strong>Add-Ins → ConcreteDesignTool → Send to Re-Tug</strong>. Select walls, columns and bar details together. Click Finish.</p>
+          <p>In Revit, preview a cut through a wall opening or choose a continuous section above or below it when available. For edited wall profiles, you can also enter a custom elevation in inches relative to the plan level. Choose <strong>Review section</strong> before sending.</p>
           <p>Verify imported strengths. Missing concrete strengths default to 4 ksi. Edit bars, then click <strong>Send back to Revit</strong> once. In the original plan, choose <strong>Receive bars</strong>, then <strong>Detail items</strong> or <strong>Full-height 3D rebar</strong>. Review hosts and lengths before placing bars. No end cover is deducted.</p>
           <p>We retain your account ID, username, email, download and upload times and notification status.
             The site owner may receive your account name and activity time by email.</p>
         </section>
-        <footer class="about-modal-footer" style="flex-wrap:wrap">
-          <span>Re-Tug account required</span>
-          <a class="about-modal-link" href="/api/revit/download/" target="_blank" rel="noopener">{% if user.is_authenticated %}Download MSI{% else %}Sign in to download MSI{% endif %} <span aria-hidden="true">↓</span></a>
+        <footer class="about-modal-footer" style="display:block">
+          <strong>{% if user.is_authenticated %}Download the MSI for your Revit version{% else %}Choose your Revit version and sign in to download{% endif %}</strong>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5rem,1fr));gap:.5rem;margin-top:.65rem">
+            {% for year in revit_years %}
+              <a class="about-modal-link" style="justify-content:center;min-height:44px;background:white;border:1px solid #d5dee6;border-radius:6px"
+                 href="{% url 'revit-download' %}?year={{ year }}" target="_blank" rel="noopener"
+                 aria-label="Download MSI for Revit {{ year }}">Revit {{ year }} <span aria-hidden="true">↓</span></a>
+            {% endfor %}
+          </div>
         </footer>
       </form>
     </dialog>
@@ -598,6 +600,14 @@
             </select>
           </div>
 
+          <div id="concreteModelField">
+            <label for="concreteModel">Concrete model</label>
+            <select id="concreteModel">
+              <option value="user-defined">User-defined curve</option>
+              <option value="linear-constant">Linear–constant (0.85 f′c)</option>
+              <option value="whitney">Whitney stress block</option>
+            </select>
+          </div>
           <!-- ACI Concrete Compressive Strength -->
           <div id="compressiveStrengthACIField" class="hidden flex-col space-y-2">
             <label for="compressiveStrengthACI" class="text-sm font-medium text-gray-700">f′c (psi):</label>
@@ -651,6 +661,6 @@
       </div>
     </div>
     <script defer src="{% static 'concgui/concgui.bundle.js' %}?v={{ concrete_build }}"></script>
-    <script type="text/javascript" src="https://cookieconsent.popupsmart.com/src/js/popper.js"></script><script> window.start.init({Palette:"palette2",Mode:"floating right",Theme:"edgeless",Message:"This website uses cookies. In addition, if you use this website for engineering calculations, you must read the disclaimer.",ButtonText:"Accept",LinkText:"Disclaimer",Location:"https://www.re-tug.com/disclaimer",Time:"1",})</script>
+    {% include "blog/site_footer.html" %}
   </body>
 </html>

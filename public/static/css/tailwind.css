@@ -2150,6 +2150,9 @@ dialog.material-editor { margin: auto; width: min(890px, calc(100vw - 32px)); ma
 .material-editor-expected { display: flex; align-items: center; gap: 9px; }
 .material-editor-expected label { margin-bottom: 0; }
 .material-editor-curve { min-width: 0; }
+.material-editor [hidden] { display: none !important; }
+#concreteParameters { display: block; margin: 12px 0; padding: 12px; background: #eff6ff; color: #1e3a5f; border-radius: 6px; font-size: 13px; line-height: 1.7; white-space: pre-line; font-variant-numeric: tabular-nums; }
+.material-editor-curve:has(#concreteParameters:not([hidden])) .material-editor-preview { height: 230px; }
 .material-editor-curve h3 { font-size: 14px; font-weight: 650; margin: 0 0 5px; }
 .material-editor-table-scroll { max-height: 235px; overflow: auto; margin: 12px 0; border: 1px solid var(--ui-border, #dce3e9); border-radius: 6px; }
 .material-editor #userStressStrainTable { width: 100%; margin: 0; border-collapse: collapse; font-size: 12px; background: #fff; }
@@ -2339,6 +2342,9 @@ button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-v
 .project-notice[data-kind="error"] { color: var(--ui-error); background: #fef2f2; border-color: var(--ui-error); }
 .primary-action { color: var(--ui-text); background: var(--orange); }
 .section-response-control { top: 10px; right: 10px; border-radius: 6px; box-shadow: 0 2px 9px #2334440a; background: #fff; }
+.neutral-axis-option { grid-column: 1 / -1; grid-row: 4; display: flex; align-items: center; gap: 6px; padding: 4px; color: #34465c; font-size: 12px; cursor: pointer; }
+.neutral-axis-option input { accent-color: #00776a; }
+.neutral-axis-option output { color: #00685d; font-variant-numeric: tabular-nums; }
 body[data-workspace-mode="analysis"] .section-response-control { width: min(360px, calc(100% - 20px)); display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; }
 body[data-workspace-mode="analysis"] .section-response-control legend { grid-column: 1 / -1; grid-row: 1; }
 body[data-workspace-mode="analysis"] .section-response-options { grid-column: 1; grid-row: 2; }
@@ -2858,3 +2864,4 @@ body[data-compact] #concGui #materialChartInset {
   [data-compact] #results .analysis-plot-header > div:first-child { display: none; }
   [data-compact] #phoneDock { padding-block: 3px; }
 }
+

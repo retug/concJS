@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { neutralAxisSegments } from './sectionCuts.js';
 import Plotly from 'plotly.js-dist-min';
 import { renderPMMTable, markPMMTableSelection } from './pmmTable.js';
 import { renderMMTable, markMMTableSelection } from './mmTable.js';
@@ -973,6 +977,30 @@ export class AnalyzableConcreteSection extends SectionAnalysis {
         };
     }
 
+    renderNeutralAxis() {
+        const previous = scene.getObjectByName('section-neutral-axis');
+        if (previous) {
+            scene.remove(previous);
+            previous.geometry.dispose();
+            previous.material.dispose();
+        }
+        const label = document.getElementById('neutralAxisAngle');
+        label.textContent = '';
+        if (!document.getElementById('showNeutralAxis').checked || !this.currentStrainProfile) return;
+        const angle = this.currentResponseAngle;
+        const segments = neutralAxisSegments(this, angle, this.currentStrainProfile);
+        if (!segments.length) return;
+        const geometry = new LineSegmentsGeometry().setPositions(segments.flat(2));
+        const material = new LineMaterial({
+            color: 0x00776a, linewidth: 3, depthTest: false, depthWrite: false, transparent: true
+        });
+        const line = new LineSegments2(geometry, material);
+        line.name = 'section-neutral-axis';
+        line.renderOrder = 1000;
+        scene.add(line);
+        label.textContent = `${angle.toFixed(2)}° · ε = 0`;
+    }
+
     render3dSectionResponse() {
         const mode = this.sectionResponseMode;
         const angle = this.currentResponseAngle;
@@ -1119,6 +1147,7 @@ export class AnalyzableConcreteSection extends SectionAnalysis {
             }
         }
 
+        this.renderNeutralAxis();
         this.colorScaleHTML({
             mode,
             sectionMin: mode === 'stress' ? sectionMin / 1000 : sectionMin,

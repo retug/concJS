@@ -19,6 +19,9 @@ dialog.material-editor { margin: auto; width: min(890px, calc(100vw - 32px)); ma
 .material-editor-expected { display: flex; align-items: center; gap: 9px; }
 .material-editor-expected label { margin-bottom: 0; }
 .material-editor-curve { min-width: 0; }
+.material-editor [hidden] { display: none !important; }
+#concreteParameters { display: block; margin: 12px 0; padding: 12px; background: #eff6ff; color: #1e3a5f; border-radius: 6px; font-size: 13px; line-height: 1.7; white-space: pre-line; font-variant-numeric: tabular-nums; }
+.material-editor-curve:has(#concreteParameters:not([hidden])) .material-editor-preview { height: 230px; }
 .material-editor-curve h3 { font-size: 14px; font-weight: 650; margin: 0 0 5px; }
 .material-editor-table-scroll { max-height: 235px; overflow: auto; margin: 12px 0; border: 1px solid var(--ui-border, #dce3e9); border-radius: 6px; }
 .material-editor #userStressStrainTable { width: 100%; margin: 0; border-collapse: collapse; font-size: 12px; background: #fff; }

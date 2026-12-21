@@ -1,4 +1,5 @@
 import { normalizeArrays } from './rebarArrays.js';
+import { concreteCurve } from './materials.js';
 import { copyDemandCases, copyDcrMethod, normalizeDemandCases, normalizeDcrMethod } from './projectDemandInputs.js';
 
 export const PROJECT_FORMAT = "concretejs-project";
@@ -167,7 +168,7 @@ function normalizeMaterials(value, errors, warnings, isFutureVersion) {
       return [];
     }
 
-    const stressStrain = points.flatMap((point, pointIndex) => {
+    let stressStrain = points.flatMap((point, pointIndex) => {
       if (!isRecord(point) || !isFiniteNumber(point.strain) || !isFiniteNumber(point.stress)) {
         errors.push(`${path}.stressStrain[${pointIndex}] must contain finite strain and stress values.`);
         return [];
@@ -181,6 +182,16 @@ function normalizeMaterials(value, errors, warnings, isFutureVersion) {
       }
     }
 
+    const { concreteModel } = material;
+    if (concreteModel !== undefined) {
+      try {
+        if (type !== 'concrete') throw new Error('Only concrete can specify a concrete model.');
+        const curve = concreteCurve(concreteModel, compressiveStrengthACI);
+        if (curve) stressStrain = curve.strainData.map((strain, i) => ({ strain, stress: curve.stressData[i] }));
+      } catch (error) {
+        errors.push(`${path}.concreteModel: ${error.message}`);
+      }
+    }
     if (seenIds.has(id)) errors.push(`${path}.id duplicates material id "${id}".`);
     if (seenNames.has(name)) errors.push(`${path}.name duplicates material name "${name}".`);
     seenIds.add(id);
@@ -191,6 +202,7 @@ function normalizeMaterials(value, errors, warnings, isFutureVersion) {
       name,
       type,
       strengthBasis,
+      ...(concreteModel ? { concreteModel } : {}),
       ...(type === 'concrete' && isFiniteNumber(compressiveStrengthACI)
         ? { compressiveStrengthACI: Number(compressiveStrengthACI) }
         : {}),

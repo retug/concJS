@@ -192,7 +192,7 @@ function stageProject(project, scene, sprite) {
     material.strengthBasis,
     material.stressStrain.map(point => point.stress),
     material.stressStrain.map(point => point.strain),
-    material.compressiveStrengthACI
+    material.compressiveStrengthACI, material.concreteModel
   ));
   const materialsById = new Map(project.materials.map((material, index) => [material.id, materials[index]]));
 

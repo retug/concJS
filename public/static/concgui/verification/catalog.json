@@ -95,6 +95,54 @@
       "previewFile": "problem2-section.png",
       "previewAlt": "Fixed-P M–M plot for the SpeedCore Example 3-2 verification",
       "previewCaption": "A quick preview of the supplied P = -3,770 kip M–M verification result."
+    },
+    {
+      "id": "problem3",
+      "title": "Concrete Stress–Strain Model Study",
+      "summary": "How much does the concrete curve change the demand-to-capacity ratio of a 16 × 28 in. column? Compare a linear–constant curve with the Whitney block at the same biaxial demand.",
+      "description": "The two runs use the same section, reinforcement, load and mesh. Only the concrete model changes. The ratios below come from Concrete Design calculations for this column. ACI supplies the design assumptions.",
+      "status": "study-ready",
+      "source": {
+        "title": "ACI 318-19 (reapproved 2022)",
+        "report": "Building Code Requirements for Structural Concrete and Commentary",
+        "page": "§§22.2.2.1–22.2.2.4 and Table 22.2.2.4.3",
+        "url": "https://www.concrete.org/store/productdetail?ItemID=318U19&Language=English&Units=US_Units"
+      },
+      "details": [
+        {
+          "label": "Section",
+          "value": "28 in. along x × 16 in. along y, with f′c = 6,000 psi"
+        },
+        {
+          "label": "Reinforcement",
+          "value": "Six Grade 60 #8 bars in two rows, 1.5 in. from the perimeter to the outer bar centers"
+        },
+        {
+          "label": "Load Case 1",
+          "value": "P = −865 kip (compression), M2 = 77.9 kip-ft, M3 = 432.5 kip-ft"
+        },
+        {
+          "label": "Analysis",
+          "value": "Constant P, 1 in. edge and interior mesh spacing, 15° intervals on the factored PMM surface"
+        }
+      ],
+      "modelFile": "concrete-stress-strain-model-study.json",
+      "study": {
+        "linear": {
+          "dcr": 1.0106806710312162,
+          "P": -865,
+          "M2": 77.07676839264889,
+          "M3": 427.9294265702265
+        },
+        "block": {
+          "dcr": 0.9165579827427147,
+          "P": -865,
+          "M2": 84.99189518473396,
+          "M3": 471.8741292348836
+        },
+        "delta": -0.09412268828850145,
+        "reduction": 9.312801855848923
+      }
     }
   ]
 }

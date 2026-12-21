@@ -14,7 +14,7 @@
             <span aria-hidden="true">/</span>
             <span>{{ case.id }}</span>
         </nav>
-        <p class="verification-eyebrow">Concrete Design &middot; Reference problem</p>
+        <p class="verification-eyebrow">Concrete Design &middot; {% if case.study %}Worked example{% else %}Reference problem{% endif %}</p>
         <h1>{{ case.title }}</h1>
         <p class="verification-lead">{{ case.summary }}</p>
         <div class="verification-actions">
@@ -55,6 +55,9 @@
     </aside>
 </div>
 
+{% if case.study %}
+{% include "blog/verification/concrete-model-study.html" with study=case.study %}
+{% else %}
 <section class="verification-shell verification-section" aria-labelledby="verification-results-heading">
     <div class="verification-section-heading">
         <div>
@@ -131,4 +134,5 @@
     </div>
     {% endif %}
 </section>
+{% endif %}
 {% endblock %}

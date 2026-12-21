@@ -12,7 +12,7 @@ export function analyzeProjectAtAngle(rawProject, angle = 90) {
   const materials = new Map(project.materials.map(saved => [saved.id, new StructuralMaterial(
     saved.name, saved.type, saved.strengthBasis,
     saved.stressStrain.map(point => point.stress),
-    saved.stressStrain.map(point => point.strain), saved.compressiveStrengthACI
+    saved.stressStrain.map(point => point.strain), saved.compressiveStrengthACI, saved.concreteModel
   )]));
   const shapes = project.concreteShapes.map(saved => {
     const baseshape = createPath(saved.geometry.exterior, true);

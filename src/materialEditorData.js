@@ -1,4 +1,4 @@
-import { StructuralMaterial } from './materials.js';
+import { StructuralMaterial, concreteCurve } from './materials.js';
 
 export function createMaterialDraft(source, materials = []) {
   const names = new Set(materials.map(material => material.name.toLocaleLowerCase()));
@@ -9,6 +9,7 @@ export function createMaterialDraft(source, materials = []) {
   return {
     name,
     type: source?.type ?? 'concrete',
+    concreteModel: source?.concreteModel ?? 'user-defined',
     strengthBasis: source?.normal_or_expected ?? 'normal',
     compressiveStrengthACI: source?.compressiveStrengthACI ?? '',
     rows: source
@@ -38,6 +39,13 @@ export function validateMaterialDraft(draft, materials = []) {
   if (draft.type === 'concrete' && (!Number.isFinite(strength) || strength <= 0)) {
     errors.push({ field: 'compressiveStrengthACI', message: 'Enter a positive f′c in psi.' });
   }
+  if (draft.type === 'concrete' && draft.concreteModel && draft.concreteModel !== 'user-defined') {
+    if (strength > 0) {
+      try { concreteCurve(draft.concreteModel, strength); }
+      catch (error) { errors.push({ field: 'compressiveStrengthACI', message: error.message }); }
+    }
+    return errors;
+  }
   const rows = draft.rows ?? [];
   if (rows.length < 2) errors.push({ field: 'rows', message: 'Add at least two stress–strain points.' });
   rows.forEach((row, index) => {
@@ -61,8 +69,9 @@ export function materialFromDraft(draft, materials = []) {
     draft.name.trim(),
     draft.type,
     draft.strengthBasis,
-    draft.rows.map(row => Number(row.stress)),
-    draft.rows.map(row => Number(row.strain)),
-    draft.type === 'concrete' ? Number(draft.compressiveStrengthACI) : null
+    (draft.rows ?? []).map(row => Number(row.stress)),
+    (draft.rows ?? []).map(row => Number(row.strain)),
+    draft.type === 'concrete' ? Number(draft.compressiveStrengthACI) : null,
+    draft.concreteModel
   );
 }

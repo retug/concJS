@@ -1,5 +1,5 @@
 import Chart from 'chart.js/auto';
-import { defaultMaterials, getACICompressiveStressGuide } from './materials.js';
+import { concreteCurve, concretePlotPoints, defaultMaterials, getACICompressiveStressGuide } from './materials.js';
 import { createMaterialDraft, materialFromDraft, validateMaterialDraft } from './materialEditorData.js';
 import './materialEditor.css';
 
@@ -50,13 +50,17 @@ export function initializeMaterialEditor(onSave) {
   const curve = document.createElement('div');
   curve.className = 'material-editor-curve';
   curve.innerHTML = '<h3>Stress–strain curve</h3><p class="material-editor-hint">Order points by increasing strain. Compression is negative; tension is positive.</p><div class="material-editor-table-scroll"></div><div class="material-editor-preview"><canvas id="materialEditorPreview" aria-label="Material curve preview"></canvas></div>';
-  const propertyIds = ['materialName', 'materialType', 'compressiveStrengthACI', 'expectedStrength'];
+  const propertyIds = ['materialName', 'materialType', 'concreteModel', 'compressiveStrengthACI', 'expectedStrength'];
   propertyIds.forEach(id => {
     const group = document.getElementById(id).parentElement;
     group.className = id === 'expectedStrength' ? 'material-editor-expected' : '';
     properties.append(group);
   });
   curve.querySelector('.material-editor-table-scroll').append(document.getElementById('userStressStrainTable'));
+  const parameters = document.createElement('output');
+  parameters.id = 'concreteParameters';
+  parameters.setAttribute('for', 'concreteModel compressiveStrengthACI');
+  curve.querySelector('.material-editor-hint').after(parameters);
   const addRow = document.getElementById('addRow');
   addRow.className = '';
   addRow.type = 'button';
@@ -115,6 +119,7 @@ export function openMaterialEditor(source) {
     : 'Define a material and its stress–strain curve.';
   document.getElementById('materialName').value = draft.name;
   document.getElementById('materialType').value = draft.type;
+  document.getElementById('concreteModel').value = draft.concreteModel;
   document.getElementById('expectedStrength').checked = draft.strengthBasis === 'expected';
   document.getElementById('compressiveStrengthACI').value = draft.compressiveStrengthACI;
   document.getElementById('compressiveStrengthACIField').style.display = draft.type === 'concrete' ? 'block' : 'none';
@@ -160,6 +165,7 @@ function readDraft() {
   return {
     name: document.getElementById('materialName').value,
     type: document.getElementById('materialType').value,
+    concreteModel: document.getElementById('concreteModel').value,
     strengthBasis: document.getElementById('expectedStrength').checked ? 'expected' : 'normal',
     compressiveStrengthACI: document.getElementById('compressiveStrengthACI').value,
     rows: Array.from(document.getElementById('userStressStrainTable').tBodies[0].rows).map(row => ({
@@ -212,12 +218,34 @@ export function saveMaterialEditor() {
 function updatePreview() {
   if (!editor?.open) return;
   const draft = readDraft();
-  const points = draft.rows
+  const concrete = draft.type === 'concrete';
+  const generated = concrete && draft.concreteModel !== 'user-defined';
+  document.getElementById('concreteModelField').hidden = !concrete;
+  editor.querySelector('.material-editor-table-scroll').hidden = generated;
+  editor.querySelector('.material-editor-hint').hidden = generated;
+  document.getElementById('addRow').hidden = generated;
+  const output = document.getElementById('concreteParameters');
+  output.hidden = !generated;
+  let curve;
+  if (generated) {
+    try {
+      curve = concreteCurve(draft.concreteModel, Number(draft.compressiveStrengthACI));
+      const limit = Math.abs(curve.stressData[0]).toLocaleString('en-US');
+      output.textContent = curve.beta1
+        ? `α = ${curve.alpha}   ·   β₁ = ${Number(curve.beta1.toFixed(5))}   ·   εcu = 0.003\n−${limit} psi from −0.003 to ${curve.cutoff}. Zero stress outside the block.`
+        : `α = ${curve.alpha}   ·   εcu = 0.003\nCompression rises linearly to −${limit} psi at ${curve.strainData[1]}, then stays constant.`;
+    } catch (error) {
+      output.textContent = error.message;
+    }
+  }
+  const points = generated
+    ? (curve ? concretePlotPoints(curve) : [])
+    : draft.rows
     .filter(row => row.strain.trim() && row.stress.trim())
     .map(row => ({ x: Number(row.strain), y: Number(row.stress) }))
     .filter(point => Number.isFinite(point.x) && Number.isFinite(point.y));
-  const ordered = points.every((point, index) => !index || point.x > points[index - 1].x);
-  const guide = ordered ? getACICompressiveStressGuide({
+  const ordered = generated || points.every((point, index) => !index || point.x > points[index - 1].x);
+  const guide = ordered && !generated ? getACICompressiveStressGuide({
     type: draft.type,
     compressiveStrengthACI: Number(draft.compressiveStrengthACI),
     strainData: points.map(point => point.x),
